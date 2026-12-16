@@ -295,11 +295,13 @@
   }
   .case-tabs {
     display: flex; gap: 4px; padding: 0 18px; border-bottom: 1px solid var(--line); background: var(--surface-2);
+    overflow-x: auto; scrollbar-width: none;
   }
+  .case-tabs::-webkit-scrollbar { display: none; }
   .c-tab {
     border: none; background: transparent; color: var(--muted); font-family: var(--font-sans);
     font-size: 12.5px; font-weight: 600; padding: 12px 14px; border-bottom: 2px solid transparent;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;
   }
   .c-tab:hover { color: var(--ink); }
   .c-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
@@ -450,7 +452,9 @@
   @media (max-width: 640px) {
     .topbar { padding: 0 12px; }
     .facts, .diff-grid, .chk-list, .anat-wrap, .prio-grid, .pacs-grid { grid-template-columns: minmax(0, 1fr) !important; }
-    .field input, .field select, .field textarea, .chat-row input { font-size: 16px !important; }
+    .field input, .field select, .field textarea, .chat-row input, #radText { font-size: 16px !important; }
+    .case-tabs { padding: 0 10px; }
+    .c-tab { padding: 11px 10px; font-size: 12px; }
     .tr-sub { display: none; }
     .tr-lbl { font-size: 10.5px; }
     .backdrop.center { align-items: flex-end; padding: 0; }
@@ -858,7 +862,7 @@
     <div class="field"><label class="f-lbl">1. Cuts overnight status phone calls? (1-5)</label><select id="fb1"><option>5 - Strongly Yes</option><option>4 - Yes</option><option>3 - Neutral</option></select></div>
     <div class="field"><label class="f-lbl">2. 20-min backup-hub escalation realistic? (1-5)</label><select id="fb2"><option>5 - Strongly Realistic</option><option>4 - Realistic</option><option>3 - Needs Adjustment</option></select></div>
     <div class="field"><label class="f-lbl">3. Willing to pilot at &euro;490/mo? (1-5)</label><select id="fb3"><option>5 - Ready to Pilot</option><option>4 - Interested</option><option>3 - After IT Review</option></select></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;"><button class="btn btn-outline" onclick="closeModal('feedbackModal')">Cancel</button><button class="btn btn-primary" onclick="closeModal('feedbackModal'); showToast('Feedback saved & copied!')">Save &amp; Copy</button></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;"><button class="btn btn-outline" onclick="closeModal('feedbackModal')">Cancel</button><button class="btn btn-primary" onclick="saveFeedback()">Save &amp; Copy</button></div>
   </div>
 </div>
 
@@ -1091,6 +1095,7 @@
   function renderDetail() {
     const t = tickets.find(x=>x.id===activeId) || tickets[0];
     if (!t) return;
+    document.getElementById('mCaseLbl').textContent = t.id;
     const s = getSla(t);
 
     // 1. Hero + 4-Step Delivery Tracker
@@ -1360,10 +1365,17 @@
     closeModal('callModal'); showToast('Verbal handover logged.');
   }
 
+  function saveFeedback() {
+    const summary = `NightScan Track Concept Test Feedback:\n- Cuts overnight calls: ${document.getElementById('fb1').value}\n- Backup-hub escalation realistic: ${document.getElementById('fb2').value}\n- Pilot willingness (€490/mo): ${document.getElementById('fb3').value}`;
+    if (navigator.clipboard) navigator.clipboard.writeText(summary).catch(()=>{});
+    closeModal('feedbackModal');
+    showToast('Feedback saved & copied!');
+  }
+
   // ===== 5-STEP TOUR =====
   let tIdx=-1;
   const STEPS = [
-    {txt:'<strong>1. Live Queue &amp; Delivery Tracker:</strong> See all 5 overnight CTs on the left and exact 4-step progress for Code Stroke #0314 on the right.', fn:()=>{setRole('ed');setCaseTab('overview');selectCase('#0314');}},
+    {txt:'<strong>1. Live Queue &amp; Delivery Tracker:</strong> See all 5 overnight CTs on the left and exact 4-step progress for Code Stroke #0314 on the right.', fn:()=>{closeDrawer('intakeDrawer');setRole('ed');setCaseTab('overview');selectCase('#0314');}},
     {txt:'<strong>2. 60-Second Urgent CT Ticket:</strong> Tap a body region to pick the CT protocol. Zero GDPR/§14 checkboxes in the 03:00 form.', fn:()=>{setRole('ed');openIntake();}},
     {txt:'<strong>3. Automatic SLA Breach &amp; Failover (#0312):</strong> Click <em>Escalate to Backup Hub Nürnberg</em> to reroute the overdue Marcumar trauma scan.', fn:()=>{closeDrawer('intakeDrawer');setRole('ed');setCaseTab('overview');selectCase('#0312');}},
     {txt:'<strong>4. Radiologist Workflow (#0311):</strong> Switched to Dr. Bauer. Click <em>Claim &amp; Start Reading</em> and submit a structured Abdomen report.', fn:()=>{setRole('rad');setCaseTab('overview');selectCase('#0311');}},
@@ -1376,17 +1388,25 @@
   function endTour(){tIdx=-1;document.getElementById('tourCard').classList.remove('show');}
 
   // ===== 1-SECOND LIVE TICKER =====
+  tickets.forEach(t => { t._breached = getSla(t).breached; });
   setInterval(()=>{
     shiftSec++;
     document.getElementById('shiftClock').textContent=fmtHM(shiftSec);
+    let needRerender = false;
     tickets.forEach(t=>{
       const s=getSla(t);
       const r=document.querySelector(`[data-ring="${t.id}"]`), x=document.querySelector(`[data-rtxt="${t.id}"]`);
       if(r){r.setAttribute('stroke',s.col);r.setAttribute('stroke-dashoffset',(MINI_C*(1-s.ratio)).toFixed(2));}
       if(x) x.textContent=s.short;
+      if(s.breached && !t._breached){
+        t._breached = true;
+        t.logs.push({t:fmtHM(shiftSec),tag:'SYS',msg:`SLA BREACH: Ticket ${t.id} exceeded doctor-set ${t.slaMin}-min window.`});
+        needRerender = true;
+      }
     });
     const c=tickets.find(k=>k.id===activeId);
     if(c){const s=getSla(c);const bf=document.getElementById('bigRingFg');bf.setAttribute('stroke',s.col);bf.setAttribute('stroke-dashoffset',(BIG_C*(1-s.ratio)).toFixed(2));document.getElementById('bigRingTime').textContent=s.txt;}
+    if(needRerender){ chime('alert'); renderQueue(); renderDetail(); showToast('Live SLA Breach triggered on waiting ticket!'); }
   }, 1000);
 
   document.addEventListener('keydown', e=>{
