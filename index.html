@@ -1169,7 +1169,7 @@
     const risk = t.anticoag.includes('DOAC') || t.anticoag.includes('Marcumar');
     document.getElementById('fAcBox').classList.toggle('risk', risk);
     document.getElementById('fAnticoag').textContent = t.anticoag;
-    document.getElementById('fHub').textContent = `${t.hub} (${t.reader})`;
+    document.getElementById('fHub').textContent = t.reader.includes('Hub') ? t.reader : `${t.hub} (${t.reader})`;
     document.getElementById('fDicom').textContent = t.dicom;
 
     const isRad = role==='rad';
