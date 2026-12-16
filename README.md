@@ -32,7 +32,7 @@ This repository runs a scheduled GitHub Actions health-check workflow (`.github/
 
 ## Project Team & Credits
 
-- **Amir Bemani** ([@amir-bemani](https://github.com/amir-bemani)) - Workflow & Prototyping Lead (Lead Web App Developer)
+- **Amirhossein Bemani Vandish** ([@amir-bemani](https://github.com/amir-bemani)) - Workflow & Prototyping Lead (Lead Web App Developer)
 - **Omar Khaled Hassan Abdrbuo** - Product Owner
 - **Ifroon Griffin** - Agile Coach
 - **Elham Saadati** - Research & Solution Lead
