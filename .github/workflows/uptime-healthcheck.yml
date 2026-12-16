@@ -1,0 +1,31 @@
+name: Live Uptime Health Check
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  verify-live-site:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check GitHub Pages HTTP 200 and Content Integrity
+        run: |
+          URL="https://amir-bemani.github.io/nightscan-track/"
+          for i in 1 2 3; do
+            STATUS=$(curl -sS -o /tmp/page.html -w "%{http_code}" "$URL")
+            if [ "$STATUS" = "200" ]; then
+              break
+            fi
+            echo "Attempt $i returned HTTP $STATUS, retrying in 10s..."
+            sleep 10
+          done
+          echo "HTTP Status: $STATUS"
+          test "$STATUS" = "200"
+          BYTES=$(wc -c < /tmp/page.html)
+          echo "Payload Size: $BYTES bytes"
+          test "$BYTES" -gt 50000
+          grep -q "NightScan Track" /tmp/page.html
+          echo "Health check passed cleanly!"
