@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>NightScan Track | Overnight CT Status &amp; Live ETA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* Calm Apple/Linear Light Palette */
+    --bg: #f6f8fa;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --hover: #f1f5f9;
+    --selected: #eff6ff;
+    --line: rgba(15, 23, 42, 0.08);
+    --line-strong: rgba(15, 23, 42, 0.15);
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --muted: #64748b;
+
+    --brand: #0f4c81;
+    --accent: #0284c7;
+    --accent-soft: rgba(2, 132, 199, 0.09);
+    --red: #dc2626;
+    --red-soft: rgba(220, 38, 38, 0.08);
+    --red-bd: rgba(220, 38, 38, 0.25);
+    --red-ink: #991b1b;
+    --amber: #d97706;
+    --amber-soft: rgba(217, 119, 6, 0.09);
+    --amber-bd: rgba(217, 119, 6, 0.28);
+    --amber-ink: #92400e;
+    --green: #059669;
+    --green-soft: rgba(5, 150, 105, 0.09);
+    --green-bd: rgba(5, 150, 105, 0.25);
+    --green-ink: #065f46;
+
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.18);
+  }
+
+  /* Calm Obsidian Radiology Reading-Room Dark Theme */
+  [data-theme="dark"] {
+    --bg: #080b12;
+    --surface: #0f1420;
+    --surface-2: #141b2a;
+    --hover: #192235;
+    --selected: rgba(56, 189, 248, 0.12);
+    --line: rgba(255, 255, 255, 0.075);
+    --line-strong: rgba(255, 255, 255, 0.15);
+    --ink: #f1f5f9;
+    --ink-2: #cbd5e1;
+    --muted: #8b9bb4;
+
+    --brand: #0284c7;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.12);
+    --red: #f87171;
+    --red-soft: rgba(239, 68, 68, 0.12);
+    --red-bd: rgba(248, 113, 113, 0.30);
+    --red-ink: #fca5a5;
+    --amber: #fbbf24;
+    --amber-soft: rgba(245, 158, 11, 0.12);
+    --amber-bd: rgba(251, 191, 36, 0.30);
+    --amber-ink: #fde68a;
+    --green: #34d399;
+    --green-soft: rgba(16, 185, 129, 0.12);
+    --green-bd: rgba(52, 211, 153, 0.28);
+    --green-ink: #6ee7b7;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; width: 100%; max-width: 100%; overflow-x: clip;
+    font-family: var(--font-sans); background: var(--bg); color: var(--ink);
+    -webkit-font-smoothing: antialiased; line-height: 1.5;
+  }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  svg.ico { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  /* ===== APP SHELL ===== */
+  .shell { display: flex; flex-direction: column; height: 100vh; width: 100%; overflow: hidden; }
+
+  /* ===== ULTRA-CLEAN 56PX HEADER (ONLY 5 ELEMENTS) ===== */
+  .topbar {
+    height: 56px; flex-shrink: 0;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+    padding: 0 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    z-index: 60;
+  }
+  .tb-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .logo {
+    width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg, #0284c7, #0f4c81);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-txt { font-size: 15px; font-weight: 700; letter-spacing: -0.025em; color: var(--ink); white-space: nowrap; }
+  .clock-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 9px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line);
+    font-size: 11.5px; font-weight: 600; color: var(--ink-2);
+  }
+  .dot-g { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+  .role-seg {
+    display: inline-flex; background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 3px; gap: 2px;
+  }
+  .role-btn {
+    border: none; background: transparent; color: var(--muted);
+    font-family: var(--font-sans); font-size: 12px; font-weight: 600;
+    padding: 5px 12px; border-radius: 6px; cursor: pointer; transition: all 0.15s var(--ease);
+  }
+  .role-btn:hover { color: var(--ink); }
+  .role-btn.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+  .tb-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; position: relative; }
+
+  /* Clean Demo/Tools Popover Menu */
+  .menu-wrap { position: relative; }
+  .menu-pop {
+    display: none; position: absolute; top: 42px; right: 0; width: 235px; z-index: 120;
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px;
+    box-shadow: var(--shadow-lg); padding: 6px;
+  }
+  .menu-pop.open { display: block; animation: fadeIn 0.14s var(--ease); }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
+  .menu-item {
+    width: 100%; border: none; background: transparent; color: var(--ink);
+    font-family: var(--font-sans); font-size: 12.5px; font-weight: 500;
+    padding: 8px 10px; border-radius: 7px; cursor: pointer; text-align: left;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .menu-item:hover { background: var(--hover); }
+  .menu-sep { height: 1px; background: var(--line); margin: 5px 4px; }
+
+  /* ===== CLEAN BUTTONS ===== */
+  .btn {
+    border: none; border-radius: 8px; height: 35px; padding: 0 13px; font-family: var(--font-sans);
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all 0.14s var(--ease); white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--brand); color: #ffffff; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent); }
+  .btn-danger { background: var(--red); color: #ffffff; }
+  .btn-success { background: var(--green); color: #ffffff; }
+  .btn-outline { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
+  .btn-outline:hover:not(:disabled) { background: var(--hover); }
+  .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; }
+  .btn-icon { width: 35px; padding: 0; }
+
+  /* ===== MASTER-DETAIL SPLIT (CALM & AIRY) ===== */
+  .split { flex: 1; min-height: 0; display: grid; grid-template-columns: 350px minmax(0, 1fr); }
+
+  /* LEFT PANE: CALM OVERNIGHT QUEUE */
+  .left-pane {
+    background: var(--surface); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; min-height: 0; min-width: 0;
+  }
+  .left-head { padding: 16px 16px 12px 16px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+  .left-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .left-title { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .left-sub { font-size: 11.5px; color: var(--muted); }
+
+  .seg-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: var(--surface-2); padding: 3px; border-radius: 8px; border: 1px solid var(--line); }
+  .seg-tab {
+    border: none; background: transparent; color: var(--muted); font-family: var(--font-sans);
+    font-size: 11.5px; font-weight: 600; padding: 5px 6px; border-radius: 6px; cursor: pointer;
+  }
+  .seg-tab.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+  .queue-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .q-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 13px; border-radius: 10px; border: 1px solid transparent;
+    cursor: pointer; transition: all 0.14s var(--ease);
+  }
+  .q-card:hover { background: var(--hover); }
+  .q-card.active { background: var(--selected); border-color: rgba(2, 132, 199, 0.28); }
+  .q-card.breach { background: var(--red-soft); border-color: var(--red-bd); }
+
+  .mini-ring { width: 38px; height: 38px; flex-shrink: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+  .mini-ring svg { width: 38px; height: 38px; transform: rotate(-90deg); }
+  .mini-ring .bg { fill: none; stroke: var(--line-strong); stroke-width: 2.8; }
+  .mini-ring .fg { fill: none; stroke-width: 2.8; stroke-linecap: round; transition: stroke-dashoffset 0.9s linear; }
+  .mini-ring-txt { position: absolute; font-size: 9.5px; font-weight: 700; color: var(--ink); }
+
+  .q-info { flex: 1; min-width: 0; }
+  .q-row1 { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .q-id { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .q-scan { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0; }
+  .q-status { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+
+  /* Subtle Status Pills */
+  .tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600;
+    background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); white-space: nowrap;
+  }
+  .tag .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .t-red { background: var(--red-soft); border-color: var(--red-bd); color: var(--red-ink); }
+  .t-red .dot { background: var(--red); }
+  .t-amber { background: var(--amber-soft); border-color: var(--amber-bd); color: var(--amber-ink); }
+  .t-amber .dot { background: var(--amber); }
+  .t-green { background: var(--green-soft); border-color: var(--green-bd); color: var(--green-ink); }
+  .t-green .dot { background: var(--green); }
+  .t-blue { background: var(--accent-soft); border-color: rgba(2,132,199,0.25); color: var(--accent); }
+  .t-blue .dot { background: var(--accent); }
+
+  /* RIGHT PANE: FOCUSED CASE DETAIL (GENEROUS WHITESPACE) */
+  .right-pane {
+    overflow-y: auto; min-height: 0; min-width: 0;
+    padding: 24px 32px 36px 32px;
+  }
+  .detail-inner { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+  /* Section 1: Clean Hero + 4-Step Delivery Tracker */
+  .hero-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 22px 24px; box-shadow: var(--shadow-sm);
+  }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .hero-l { display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1; }
+  .big-ring { width: 68px; height: 68px; flex-shrink: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+  .big-ring svg { width: 68px; height: 68px; transform: rotate(-90deg); }
+  .big-ring .bg { fill: none; stroke: var(--line-strong); stroke-width: 4.5; }
+  .big-ring .fg { fill: none; stroke-width: 4.5; stroke-linecap: round; transition: stroke-dashoffset 0.9s linear; }
+  .big-ring-c { position: absolute; text-align: center; line-height: 1.1; }
+  .big-ring-v { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .big-ring-s { font-size: 9px; font-weight: 600; color: var(--muted); text-transform: uppercase; margin-top: 1px; }
+
+  .hero-h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.025em; color: var(--ink); line-height: 1.25; }
+  .hero-meta { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+
+  /* 4-Step Delivery Tracker */
+  .tracker {
+    margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line);
+    position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+  }
+  .tr-line { position: absolute; top: 30px; left: 12.5%; right: 12.5%; height: 2.5px; background: var(--line-strong); }
+  .tr-fill { position: absolute; top: 30px; left: 12.5%; height: 2.5px; background: var(--accent); transition: width 0.35s var(--ease); }
+  .tr-step { text-align: center; position: relative; z-index: 2; }
+  .tr-dot {
+    width: 24px; height: 24px; border-radius: 50%; margin: 0 auto 6px auto;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+    border: 2px solid var(--surface);
+  }
+  .d-done { background: var(--accent); color: #ffffff; }
+  .d-now { background: var(--amber); color: #ffffff; box-shadow: 0 0 0 4px var(--amber-soft); }
+  .d-breach { background: var(--red); color: #ffffff; box-shadow: 0 0 0 4px var(--red-soft); }
+  .d-todo { background: var(--surface-2); border-color: var(--line-strong); color: var(--muted); }
+  .tr-lbl { font-size: 12px; font-weight: 600; color: var(--ink); }
+  .tr-sub { font-size: 11px; color: var(--muted); }
+
+  /* Section 2: Single Contextual Alert Card (ONLY shown when action is needed) */
+  .action-banner {
+    display: none; border-radius: 12px; padding: 16px 20px; border: 1px solid var(--line);
+  }
+  .action-banner.show { display: block; }
+  .ab-red { background: var(--red-soft); border-color: var(--red-bd); color: var(--red-ink); }
+  .ab-amber { background: var(--amber-soft); border-color: var(--amber-bd); color: var(--amber-ink); }
+  .ab-blue { background: var(--accent-soft); border-color: rgba(2,132,199,0.28); color: var(--ink); }
+  .ab-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .ab-title { font-size: 14px; font-weight: 700; }
+  .ab-desc { font-size: 12.5px; margin-top: 4px; opacity: 0.9; }
+
+  .diff-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+  .diff-col { border-radius: 8px; padding: 11px 13px; font-size: 12.5px; line-height: 1.5; }
+  .diff-old { background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
+  .diff-new { background: var(--surface); border: 1.5px solid var(--amber); color: var(--ink); }
+
+  /* Section 3: Clean 3-Tab Case Content (Progressive Disclosure) */
+  .case-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow-sm); overflow: hidden;
+  }
+  .case-tabs {
+    display: flex; gap: 4px; padding: 0 18px; border-bottom: 1px solid var(--line); background: var(--surface-2);
+  }
+  .c-tab {
+    border: none; background: transparent; color: var(--muted); font-family: var(--font-sans);
+    font-size: 12.5px; font-weight: 600; padding: 12px 14px; border-bottom: 2px solid transparent;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .c-tab:hover { color: var(--ink); }
+  .c-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-body { padding: 20px 22px; display: none; }
+  .tab-body.active { display: block; }
+
+  /* Clean 2x2 Key Facts */
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .fact { background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 11px 13px; }
+  .fact.risk { background: var(--red-soft); border-color: var(--red-bd); }
+  .fact-k { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .fact-v { font-size: 13px; font-weight: 600; color: var(--ink); margin-top: 3px; }
+  .fact.risk .fact-v { color: var(--red-ink); }
+
+  .report-box {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 15px 16px; font-size: 13.5px; color: var(--ink); line-height: 1.6; white-space: pre-wrap;
+  }
+
+  /* Messages Tab */
+  .chat-box { display: flex; flex-direction: column; gap: 9px; max-height: 240px; overflow-y: auto; padding: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; }
+  .msg { max-width: 82%; padding: 9px 12px; border-radius: 10px; font-size: 13px; }
+  .msg-ed { align-self: flex-end; background: var(--brand); color: #ffffff; border-bottom-right-radius: 3px; }
+  .msg-rad { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); color: var(--ink); border-bottom-left-radius: 3px; }
+  .msg-m { font-size: 10px; opacity: 0.75; margin-bottom: 2px; font-weight: 600; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip {
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
+    font-family: var(--font-sans); font-size: 11.5px; font-weight: 500; padding: 5px 10px; border-radius: 99px; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chat-row { display: flex; gap: 8px; }
+  .chat-row input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; }
+
+  /* Network & Audit Tab */
+  .net-svg { width: 100%; max-width: 580px; height: 58px; display: block; margin: 8px 0 16px 0; }
+  .net-active { stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: 5 5; fill: none; animation: dash 1.1s linear infinite; }
+  .net-standby { stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 4 4; fill: none; }
+  .net-fail { stroke: var(--red); stroke-width: 1.8; stroke-dasharray: 3 4; fill: none; }
+  .net-backup { stroke: var(--green); stroke-width: 2.4; stroke-dasharray: 5 5; fill: none; animation: dash 0.9s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -20; } }
+
+  .chk-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+  .chk-item { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); font-size: 12px; cursor: pointer; }
+  .chk-item.done { background: var(--green-soft); border-color: var(--green-bd); color: var(--green-ink); }
+  .timeline { border-left: 1.5px solid var(--line-strong); margin-left: 6px; padding-left: 14px; }
+  .tl { position: relative; padding-bottom: 10px; font-size: 12px; color: var(--ink-2); }
+  .tl::before { content: ""; position: absolute; left: -19.5px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
+
+  /* ===== SLIDE-OVER DRAWERS & MODALS ===== */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(8, 11, 18, 0.55); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    opacity: 0; visibility: hidden; transition: opacity 0.18s var(--ease), visibility 0.18s;
+    display: flex; justify-content: flex-end;
+  }
+  .backdrop.center { justify-content: center; align-items: center; padding: 16px; }
+  .backdrop.open { opacity: 1; visibility: visible; }
+
+  .drawer {
+    width: 100%; max-width: 580px; height: 100%; background: var(--surface);
+    border-left: 1px solid var(--line); box-shadow: var(--shadow-lg);
+    display: flex; flex-direction: column;
+    transform: translateX(30px); transition: transform 0.22s var(--ease);
+  }
+  .backdrop.open .drawer { transform: translateX(0); }
+  .d-head { padding: 18px 20px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .d-body { flex: 1; overflow-y: auto; padding: 18px 20px; }
+  .d-foot { padding: 14px 20px; border-top: 1px solid var(--line); background: var(--surface-2); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+  .modal {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    max-width: 580px; width: 100%; max-height: 86vh; overflow-y: auto; padding: 20px 22px; box-shadow: var(--shadow-lg);
+    transform: scale(0.96); transition: transform 0.18s var(--ease);
+  }
+  .backdrop.open .modal { transform: scale(1); }
+  .x-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font-size: 16px; cursor: pointer; }
+
+  /* Intake Controls */
+  .anat-wrap { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .anat-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; }
+  .anat-zone { fill: var(--line-strong); stroke: var(--muted); stroke-width: 1.2; cursor: pointer; transition: all 0.15s ease; }
+  .anat-zone.active { fill: var(--accent); stroke: var(--brand); }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; min-width: 0; }
+  .f-lbl { font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
+  .field input, .field select, .field textarea {
+    width: 100%; max-width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; padding: 9px 11px;
+    font-family: var(--font-sans); font-size: 13px; background: var(--surface); color: var(--ink);
+  }
+  .prio-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .p-card { border: 1.5px solid var(--line-strong); border-radius: 8px; padding: 8px 9px; background: var(--surface); text-align: left; cursor: pointer; }
+  .p-card strong { display: block; font-size: 12px; color: var(--ink); }
+  .p-card span { display: block; font-size: 10.5px; color: var(--muted); }
+  .p-card.sel-stroke { border-color: var(--red); background: var(--red-soft); }
+  .p-card.sel-trauma { border-color: var(--amber); background: var(--amber-soft); }
+  .p-card.sel-urgent { border-color: var(--accent); background: var(--accent-soft); }
+
+  .pacs-box { background: #020617; border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+  .pacs-warn { background: #991b1b; color: #ffffff; font-size: 10.5px; font-weight: 700; text-align: center; padding: 7px 10px; }
+  .pacs-grid { display: grid; grid-template-columns: 185px minmax(0, 1fr); gap: 14px; padding: 14px; color: #e2e8f0; align-items: center; }
+
+  /* Floating Walkthrough Card */
+  .tour-card {
+    position: fixed; bottom: 20px; right: 20px; z-index: 180; width: 340px; max-width: calc(100vw - 24px);
+    background: #0f172a; color: #f8fafc; border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 12px; padding: 15px 16px; box-shadow: var(--shadow-lg); display: none;
+  }
+  .tour-card.show { display: block; }
+
+  /* Floating Toast */
+  #toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(12px); z-index: 320;
+    background: #0f172a; color: #ffffff; border-radius: 99px; padding: 9px 16px;
+    font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow-lg);
+    opacity: 0; pointer-events: none; transition: all 0.2s var(--ease); white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Mobile Bottom Nav */
+  .m-nav {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0; width: 100%; max-width: 100vw; z-index: 140;
+    background: rgba(255,255,255,0.95); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line); padding: 5px 6px calc(5px + env(safe-area-inset-bottom)) 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+  }
+  [data-theme="dark"] .m-nav { background: rgba(15,20,32,0.95); }
+  .m-tab {
+    border: none; background: transparent; color: var(--muted); font-family: var(--font-sans);
+    font-size: 10.5px; font-weight: 600; min-height: 48px; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; position: relative;
+  }
+  .m-tab.active { color: var(--accent); background: var(--accent-soft); }
+  .m-badge { position: absolute; top: 3px; right: calc(50% - 20px); background: var(--red); color: #fff; font-size: 9.5px; font-weight: 700; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; display: none; align-items: center; justify-content: center; }
+  .m-badge.show { display: inline-flex; }
+
+  @media (max-width: 860px) {
+    .shell { height: auto; min-height: 100vh; overflow: visible; }
+    .split { display: block; }
+    .left-pane { border-right: none; }
+    .left-pane.m-hide, .right-pane.m-hide { display: none; }
+    .right-pane { padding: 14px 14px 28px 14px; }
+    .role-seg, #topNewBtn { display: none; }
+    .m-nav { display: grid; }
+    body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+    #toast { bottom: calc(74px + env(safe-area-inset-bottom)); }
+    .tour-card { bottom: calc(72px + env(safe-area-inset-bottom)); left: 12px; right: 12px; width: auto; }
+  }
+  @media (max-width: 640px) {
+    .topbar { padding: 0 12px; }
+    .facts, .diff-grid, .chk-list, .anat-wrap, .prio-grid, .pacs-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    .field input, .field select, .field textarea, .chat-row input { font-size: 16px !important; }
+    .tr-sub { display: none; }
+    .tr-lbl { font-size: 10.5px; }
+    .backdrop.center { align-items: flex-end; padding: 0; }
+    .modal { border-radius: 18px 18px 0 0; max-width: 100%; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- ===== ULTRA-CLEAN 56PX TOP BAR (ONLY 5 ELEMENTS) ===== -->
+  <header class="topbar">
+    <div class="tb-left">
+      <div class="logo" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" opacity="0.4"/>
+          <path d="M3 12h4l2.2-5 3.6 10 2.2-5H21"/>
+        </svg>
+      </div>
+      <span class="brand-txt">NightScan Track</span>
+      <span class="clock-badge"><span class="dot-g"></span><span class="mono" id="shiftClock">03:28 Uhr</span></span>
+    </div>
+
+    <div class="role-seg" role="group" aria-label="Switch user role">
+      <button class="role-btn active" id="roleEdBtn" onclick="setRole('ed')">ED Doctor (Dr. Weber)</button>
+      <button class="role-btn" id="roleRadBtn" onclick="setRole('rad')">Radiologist (Dr. Bauer)</button>
+    </div>
+
+    <div class="tb-right">
+      <button class="btn btn-primary" id="topNewBtn" onclick="openIntake()">
+        <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New CT Ticket
+      </button>
+      <button class="btn btn-outline btn-icon" id="themeBtn" onclick="toggleTheme()" title="Toggle Night-Shift Dark Mode">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <div class="menu-wrap">
+        <button class="btn btn-outline" onclick="toggleMenu(event)">
+          Tools
+          <svg class="ico" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="menu-pop" id="toolsMenu">
+          <button class="menu-item" onclick="closeMenu(); startTour()"><span>Start 5-Step Guided Tour</span><span style="color:var(--accent);">Play</span></button>
+          <button class="menu-item" onclick="closeMenu(); openDrawer('roiDrawer')"><span>Executive Shift ROI &amp; SLA</span><span style="color:var(--muted);">CEO</span></button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" onclick="closeMenu(); fastForward(20)"><span>Fast-Forward Shift +20 min</span><span class="mono" style="color:var(--amber);">+20m</span></button>
+          <button class="menu-item" onclick="closeMenu(); injectStroke()"><span>Simulate Incoming Code Stroke</span><span style="color:var(--red);">+CT</span></button>
+          <button class="menu-item" onclick="closeMenu(); toggleSound()"><span id="menuSoundLbl">Enable Clinical Audio Chimes</span><span class="mono">M</span></button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" onclick="closeMenu(); openModal('complianceModal')"><span>Compliance (GDPR / &sect;14 / MDR)</span></button>
+          <button class="menu-item" onclick="closeMenu(); openModal('feedbackModal')"><span>Concept Test Feedback</span></button>
+          <button class="menu-item" onclick="closeMenu(); resetDemo()"><span style="color:var(--muted);">Reset Demo Shift</span></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== CALM MASTER-DETAIL SPLIT ===== -->
+  <div class="split">
+    <!-- LEFT PANE: CLEAN OVERNIGHT CT QUEUE -->
+    <aside class="left-pane" id="leftPane">
+      <div class="left-head">
+        <div class="left-title-row">
+          <div>
+            <div class="left-title">Overnight CT Queue (<span id="qCount">5</span>)</div>
+            <div class="left-sub">Kreisklinik Oberbayern-S&uuml;d &rarr; Hub M&uuml;nchen</div>
+          </div>
+          <span class="tag t-green" id="callsTag"><span class="dot"></span> 0 Calls</span>
+        </div>
+        <div class="seg-tabs" id="filterTabs">
+          <button class="seg-tab active" data-f="all" onclick="setFilter('all')">All</button>
+          <button class="seg-tab" data-f="alerts" onclick="setFilter('alerts')">Alerts (<span id="alertCnt">2</span>)</button>
+          <button class="seg-tab" data-f="ready" onclick="setFilter('ready')">Ready</button>
+        </div>
+      </div>
+      <div class="queue-list" id="queueList"></div>
+    </aside>
+
+    <!-- RIGHT PANE: FOCUSED CASE VIEW (3 CLEAN SECTIONS ONLY) -->
+    <main class="right-pane m-hide" id="rightPane">
+      <div class="detail-inner">
+        <!-- 1. HERO HEADER + 4-STEP DELIVERY TRACKER -->
+        <section class="hero-card">
+          <div class="hero-top">
+            <div class="hero-l">
+              <div class="big-ring">
+                <svg viewBox="0 0 68 68">
+                  <circle class="bg" cx="34" cy="34" r="29"/>
+                  <circle class="fg" id="bigRingFg" cx="34" cy="34" r="29" stroke-dasharray="182.21" stroke-dashoffset="36"/>
+                </svg>
+                <div class="big-ring-c">
+                  <div class="big-ring-v mono" id="bigRingTime">04:00</div>
+                  <div class="big-ring-s" id="bigRingSub">SLA 20m</div>
+                </div>
+              </div>
+              <div style="min-width:0;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span class="mono" style="font-size:13px;font-weight:700;color:var(--muted);" id="dId">#0314</span>
+                  <span class="tag t-red" id="dPrio"><span class="dot"></span> Code Stroke</span>
+                </div>
+                <h1 class="hero-h1" id="dScan">Head CT (cCT nativ + CTA)</h1>
+                <div class="hero-meta" id="dMeta">FALL-2026-8839 (Female, 74y) &middot; Sent 03:12 Uhr &middot; Dr. Bauer (Hub M&uuml;nchen)</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;" id="heroBtns">
+              <button class="btn btn-outline btn-sm" onclick="openPacs()">Open PACS</button>
+              <button class="btn btn-outline btn-sm" onclick="openCall()">Callback</button>
+            </div>
+          </div>
+
+          <div class="tracker">
+            <div class="tr-line"></div>
+            <div class="tr-fill" id="trFill" style="width:50%;"></div>
+            <div class="tr-step"><div class="tr-dot d-done" id="tDot1">&#10003;</div><div class="tr-lbl">1. Ticket Sent</div><div class="tr-sub mono" id="tSub1">03:12 Uhr</div></div>
+            <div class="tr-step"><div class="tr-dot d-done" id="tDot2">&#10003;</div><div class="tr-lbl">2. Scan Received</div><div class="tr-sub" id="tSub2">Hub M&uuml;nchen</div></div>
+            <div class="tr-step"><div class="tr-dot d-now" id="tDot3">3</div><div class="tr-lbl">3. Reading Now</div><div class="tr-sub" id="tSub3">Dr. Bauer</div></div>
+            <div class="tr-step"><div class="tr-dot d-todo" id="tDot4">4</div><div class="tr-lbl">4. Report Ready</div><div class="tr-sub" id="tSub4">Est. ~6 min</div></div>
+          </div>
+        </section>
+
+        <!-- 2. SINGLE CONTEXTUAL ACTION CARD (ONLY WHEN BREACH, REVISION, OR CLAIM NEEDED) -->
+        <section class="action-banner" id="actionBanner"></section>
+
+        <!-- 3. CLEAN 3-TAB CASE CARD (PROGRESSIVE DISCLOSURE) -->
+        <section class="case-card">
+          <div class="case-tabs">
+            <button class="c-tab active" id="ctOverview" onclick="setCaseTab('overview')">Overview &amp; Report</button>
+            <button class="c-tab" id="ctMessages" onclick="setCaseTab('messages')">Messages <span class="tag" id="msgCnt" style="padding:0 6px;font-size:10px;">2</span></button>
+            <button class="c-tab" id="ctNetwork" onclick="setCaseTab('network')">Network &amp; Audit</button>
+          </div>
+
+          <!-- TAB 1: OVERVIEW & REPORT -->
+          <div class="tab-body active" id="tbOverview">
+            <div class="facts">
+              <div class="fact"><div class="fact-k">Clinical Context</div><div class="fact-v" id="fClinical">-</div></div>
+              <div class="fact" id="fAcBox"><div class="fact-k">Blood Thinners &amp; Renal</div><div class="fact-v" id="fAnticoag">-</div></div>
+              <div class="fact"><div class="fact-k">Assigned Teleradiology Hub</div><div class="fact-v" id="fHub">-</div></div>
+              <div class="fact"><div class="fact-k">DICOM Status</div><div class="fact-v" id="fDicom">-</div></div>
+            </div>
+
+            <!-- Radiologist Editor (ONLY in Rad mode when stage >= 3) -->
+            <div id="radEditor" style="display:none;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="f-lbl">Write Preliminary Report (Dr. Bauer)</span>
+                <span class="tag t-blue"><span class="dot"></span> Radiologist Mode</span>
+              </div>
+              <div class="chips">
+                <button type="button" class="chip" onclick="useMacro('stroke')">Stroke Template</button>
+                <button type="button" class="chip" onclick="useMacro('trauma')">Trauma Template</button>
+                <button type="button" class="chip" onclick="useMacro('aorta')">Aorta Template</button>
+                <button type="button" class="chip" onclick="useMacro('abdomen')">Abdomen Template</button>
+                <button type="button" class="chip" onclick="useMacro('wbct')">WBCT Template</button>
+              </div>
+              <textarea id="radText" rows="5" style="width:100%;border:1px solid var(--line-strong);border-radius:9px;padding:11px;font-family:var(--font-sans);font-size:13px;background:var(--surface);color:var(--ink);" placeholder="Enter structured findings or choose a template above..."></textarea>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:10px;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--red-ink);cursor:pointer;">
+                  <input type="checkbox" id="critChk"> Flag Critical Finding
+                </label>
+                <button class="btn btn-success" onclick="submitReport()">Submit Preliminary Report to ED</button>
+              </div>
+            </div>
+
+            <!-- ED Read-Only Report -->
+            <div id="edReport">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="f-lbl">Preliminary Teleradiology Report</span>
+                <span class="tag" id="repTag"><span class="dot"></span> Awaiting</span>
+              </div>
+              <div class="report-box" id="repBox"></div>
+              <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;" id="repBtns"></div>
+            </div>
+          </div>
+
+          <!-- TAB 2: LIVE ED <-> RADIOLOGIST MESSAGES -->
+          <div class="tab-body" id="tbMessages">
+            <div class="chat-box" id="chatBox"></div>
+            <div id="typingTxt" style="font-size:11.5px;color:var(--muted);font-style:italic;margin-bottom:6px;display:none;">Dr. Bauer is typing...</div>
+            <div class="chips" id="chatChips"></div>
+            <form class="chat-row" onsubmit="sendChat(event)">
+              <input type="text" id="chatInp" placeholder="Send a quick non-phone note...">
+              <button type="submit" class="btn btn-primary">Send</button>
+            </form>
+          </div>
+
+          <!-- TAB 3: BAVARIAN NETWORK ROUTING + TEMPiS CHECKLIST + AUDIT TRAIL -->
+          <div class="tab-body" id="tbNetwork">
+            <div class="f-lbl" style="margin-bottom:4px;">Live Bavarian Teleradiology Routing (&sect;123 Failover)</div>
+            <svg class="net-svg" viewBox="0 0 560 58">
+              <path id="pMuc" class="net-active" d="M 150 29 C 215 29, 220 15, 305 15"/>
+              <path id="pNbg" class="net-standby" d="M 150 29 C 215 29, 220 43, 305 43"/>
+              <rect x="4" y="13" width="146" height="32" rx="8" fill="var(--surface-2)" stroke="var(--line-strong)"/>
+              <circle cx="18" cy="29" r="4" fill="var(--green)"/>
+              <text x="28" y="27" font-size="10" font-weight="700" fill="var(--ink)">Oberbayern-S&uuml;d</text>
+              <text x="28" y="38" font-size="8.5" fill="var(--muted)">Rural ZNA &middot; CT-1</text>
+              <rect id="bMuc" x="305" y="2" width="250" height="25" rx="7" fill="var(--accent-soft)" stroke="var(--accent)"/>
+              <text x="318" y="18" font-size="10" font-weight="600" fill="var(--ink)" id="tMuc">Hub M&uuml;nchen (Primary &middot; 2 Readers)</text>
+              <rect id="bNbg" x="305" y="31" width="250" height="25" rx="7" fill="var(--surface-2)" stroke="var(--line-strong)"/>
+              <text x="318" y="47" font-size="10" font-weight="600" fill="var(--muted)" id="tNbg">Hub N&uuml;rnberg (Backup &sect;123 &middot; Standby)</text>
+            </svg>
+
+            <div class="f-lbl" style="margin-bottom:8px;">TEMPiS &amp; Secondary Transfer Coordination (Non-SaMD Logistics)</div>
+            <div class="chk-list" id="chkList"></div>
+
+            <div class="f-lbl" style="margin-bottom:8px;">Timestamped Audit Trail (StrlSchV &sect;123)</div>
+            <div class="timeline" id="auditList"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ===== MOBILE 4-TAB BOTTOM NAV ===== -->
+<nav class="m-nav" aria-label="Mobile navigation">
+  <button class="m-tab active" id="mTabQ" onclick="mSwitch('queue')">
+    <span class="m-badge show" id="mBadge">2</span>
+    <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    Queue
+  </button>
+  <button class="m-tab" onclick="openIntake()">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    + New CT
+  </button>
+  <button class="m-tab" id="mTabC" onclick="mSwitch('detail')">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    <span id="mCaseLbl">#0314</span>
+  </button>
+  <button class="m-tab" onclick="setRole(role==='ed'?'rad':'ed')">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    <span id="mRoleLbl">ED Role</span>
+  </button>
+</nav>
+
+<!-- ===== FLOATING WALKTHROUGH CARD ===== -->
+<div class="tour-card" id="tourCard">
+  <div class="mono" style="font-size:10.5px;font-weight:700;color:#38bdf8;margin-bottom:6px;" id="tourStep">STEP 1 / 5</div>
+  <div style="font-size:12.5px;line-height:1.5;color:#e2e8f0;margin-bottom:12px;" id="tourTxt"></div>
+  <div style="display:flex;justify-content:space-between;gap:8px;">
+    <button class="btn btn-sm" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="endTour()">Close</button>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-sm" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="prevTour()">Back</button>
+      <button class="btn btn-primary btn-sm" onclick="nextTour()" id="tourNext">Next &rarr;</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ===== DRAWER 1: 60-SECOND URGENT CT TICKET (ZERO LEGAL CLUTTER) ===== -->
+<div class="backdrop" id="intakeDrawer" onclick="if(event.target===this)closeDrawer('intakeDrawer')">
+  <div class="drawer">
+    <div class="d-head">
+      <div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--accent);">60-Second Emergency Handover</div>
+        <div style="font-size:16px;font-weight:700;">New Urgent CT Ticket <span class="mono" style="color:var(--muted);" id="nextId">#0316</span></div>
+      </div>
+      <button class="x-btn" onclick="closeDrawer('intakeDrawer')">&times;</button>
+    </div>
+    <div class="d-body">
+      <div class="chips" style="margin-bottom:14px;">
+        <button type="button" class="chip" onclick="loadPreset('stroke')">Preset: Code Stroke</button>
+        <button type="button" class="chip" onclick="loadPreset('trauma')">Preset: Head Trauma</button>
+        <button type="button" class="chip" onclick="loadPreset('aorta')">Preset: Aorta</button>
+        <button type="button" class="chip" onclick="loadPreset('abdomen')">Preset: Abdomen</button>
+      </div>
+      <div class="anat-wrap">
+        <div class="anat-card">
+          <div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:6px;">TAP REGION</div>
+          <svg width="104" height="158" viewBox="0 0 110 165">
+            <circle class="anat-zone active" id="azHead" cx="55" cy="24" r="16" onclick="pickAnat('head')"/>
+            <text x="55" y="27" font-size="7.5" font-weight="700" fill="#fff" text-anchor="middle" pointer-events="none">HEAD</text>
+            <rect class="anat-zone" id="azThorax" x="33" y="45" width="44" height="36" rx="8" onclick="pickAnat('thorax')"/>
+            <text x="55" y="66" font-size="7.5" font-weight="700" fill="var(--ink)" text-anchor="middle" pointer-events="none">THORAX</text>
+            <rect class="anat-zone" id="azAbdomen" x="35" y="85" width="40" height="36" rx="7" onclick="pickAnat('abdomen')"/>
+            <text x="55" y="106" font-size="7.5" font-weight="700" fill="var(--ink)" text-anchor="middle" pointer-events="none">ABDOMEN</text>
+            <rect class="anat-zone" id="azWbct" x="26" y="128" width="58" height="24" rx="6" onclick="pickAnat('wbct')"/>
+            <text x="55" y="143" font-size="7.5" font-weight="700" fill="var(--ink)" text-anchor="middle" pointer-events="none">WBCT</text>
+          </svg>
+        </div>
+        <form id="intakeForm" onsubmit="submitTicket(event)">
+          <div class="field">
+            <label class="f-lbl">1. Priority &amp; Doctor-Set SLA</label>
+            <div class="prio-grid">
+              <button type="button" class="p-card sel-stroke" id="pcStroke" onclick="pickPrio('stroke')"><strong>Stroke</strong><span>&le;20m</span></button>
+              <button type="button" class="p-card" id="pcTrauma" onclick="pickPrio('trauma')"><strong>Trauma</strong><span>&le;30m</span></button>
+              <button type="button" class="p-card" id="pcUrgent" onclick="pickPrio('urgent')"><strong>Urgent</strong><span>&le;45m</span></button>
+            </div>
+          </div>
+          <div class="field"><label class="f-lbl">2. CT Protocol</label>
+            <select id="inScan">
+              <option value="Head CT (cCT nativ + CTA)">Head CT (cCT nativ + CTA)</option>
+              <option value="Head Trauma CT (cCT nativ)">Head Trauma CT (cCT nativ)</option>
+              <option value="CT-Angiographie Thorax / Aorta">CT-Angiographie Thorax / Aorta</option>
+              <option value="Abdomen / Pelvis Acute CT (KM)">Abdomen / Pelvis Acute CT (KM)</option>
+              <option value="Whole-Body Trauma CT (Polytrauma WBCT)">Whole-Body Trauma CT (Polytrauma WBCT)</option>
+            </select>
+          </div>
+          <div class="field"><label class="f-lbl">3. Pseudonymized Case ID</label><input type="text" id="inCase" class="mono" value="FALL-2026-8845 (Male, 68y)" required></div>
+          <div class="field"><label class="f-lbl">4. Key Clinical Context (NIHSS / GCS / Onset)</label><input type="text" id="inClin" value="NIHSS 12 · Right hemiparesis · Onset 42 min ago" required></div>
+          <div class="field"><label class="f-lbl">5. Blood Thinners (Anticoagulation)</label>
+            <select id="inAc">
+              <option value="DOAC (Apixaban)">DOAC (Apixaban / Rivaroxaban)</option>
+              <option value="Marcumar (INR >2.5)">Marcumar / Warfarin</option>
+              <option value="ASA / Clopidogrel">ASA / Clopidogrel</option>
+              <option value="None Known">None Known</option>
+            </select>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="d-foot">
+      <span style="font-size:11.5px;color:var(--muted);">DICOM pixels remain in hospital PACS.</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline" onclick="closeDrawer('intakeDrawer')">Cancel</button>
+        <button type="submit" form="intakeForm" class="btn btn-primary" id="inSubmitBtn">Send CT Ticket &rarr;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DRAWER 2: EXECUTIVE SHIFT ROI & AUDIT EXPORT ===== -->
+<div class="backdrop" id="roiDrawer" onclick="if(event.target===this)closeDrawer('roiDrawer')">
+  <div class="drawer" style="max-width:500px;">
+    <div class="d-head">
+      <div><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--accent);">Hospital Management Telemetry</div><div style="font-size:16px;font-weight:700;">Shift ROI, Hub SLA &amp; &sect;123 Export</div></div>
+      <button class="x-btn" onclick="closeDrawer('roiDrawer')">&times;</button>
+    </div>
+    <div class="d-body">
+      <div class="facts">
+        <div class="fact"><div class="fact-k">Median Stroke TAT</div><div class="fact-v mono" style="font-size:18px;color:var(--green);">14.2 min</div><div style="font-size:11px;color:var(--muted);">vs. 31m phone baseline</div></div>
+        <div class="fact"><div class="fact-k">30-Day SLA</div><div class="fact-v mono" style="font-size:18px;color:var(--accent);">94.6%</div><div style="font-size:11px;color:var(--muted);">MUC 92% &middot; NBG 100%</div></div>
+        <div class="fact"><div class="fact-k">Calls Avoided</div><div class="fact-v mono" style="font-size:18px;" id="roiCalls">11 calls</div><div style="font-size:11px;color:var(--muted);" id="roiMins">~44 min saved tonight</div></div>
+        <div class="fact"><div class="fact-k">&euro;490/mo Pilot ROI</div><div class="fact-v mono" style="font-size:18px;color:var(--green);">&lt;2 shifts</div><div style="font-size:11px;color:var(--muted);">Monthly break-even</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span class="f-lbl">07:30 Fr&uuml;hbesprechung &amp; &sect;123 Audit Summary</span>
+        <button class="btn btn-primary btn-sm" onclick="copyRoi()">Copy Report</button>
+      </div>
+      <pre id="roiPre" class="mono" style="font-size:10.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:11px;white-space:pre-wrap;color:var(--ink-2);"></pre>
+    </div>
+    <div class="d-foot"><span>Zero PACS replacement required</span><button class="btn btn-primary" onclick="closeDrawer('roiDrawer')">Done</button></div>
+  </div>
+</div>
+
+<!-- ===== MODALS: PACS, CALLBACK, COMPLIANCE, FEEDBACK ===== -->
+<div class="backdrop center" id="pacsModal" onclick="if(event.target===this)closeModal('pacsModal')">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="font-size:16px;font-weight:700;">Certified Hospital PACS Handoff</div>
+      <button class="x-btn" onclick="closeModal('pacsModal')">&times;</button>
+    </div>
+    <div class="pacs-box">
+      <div class="pacs-warn">NON-DIAGNOSTIC REFERENCE PREVIEW | NOT A MEDICAL DEVICE (NON-SAMD). OPEN IN CERTIFIED PACS FOR PRIMARY DIAGNOSIS.</div>
+      <div class="pacs-grid">
+        <img src="data:image/jpeg;base64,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" alt="Non-diagnostic reference axial CT thumbnail" style="width:100%;border-radius:6px;pointer-events:none;user-select:none;">
+        <div style="font-size:12px;line-height:1.65;">
+          <div><span style="color:#94a3b8;">Accession:</span> <strong class="mono" id="pacsAcc">-</strong></div>
+          <div><span style="color:#94a3b8;">Protocol:</span> <strong id="pacsScan">-</strong></div>
+          <div><span style="color:#94a3b8;">Series:</span> cCT 1mm/5mm &middot; CTA (412 slices)</div>
+          <div><span style="color:#94a3b8;">Integrity:</span> <span style="color:#34d399;">SHA-256 Verified</span></div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn btn-outline" onclick="closeModal('pacsModal')">Close</button>
+      <button class="btn btn-primary" onclick="closeModal('pacsModal'); showToast('Deep-link handed off to hospital PACS.')">Launch PACS &rarr;</button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop center" id="callModal" onclick="if(event.target===this)closeModal('callModal')">
+  <div class="modal" style="max-width:420px;text-align:center;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div style="font-size:15px;font-weight:700;" id="callTitle">Direct Callback</div>
+      <button class="x-btn" onclick="closeModal('callModal')">&times;</button>
+    </div>
+    <div style="font-size:12.5px;color:var(--muted);" id="callLine">-</div>
+    <div class="mono" style="font-size:30px;font-weight:700;margin:12px 0;" id="callClock">00:00</div>
+    <div style="display:flex;justify-content:center;gap:8px;margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeModal('callModal')">End Call</button>
+      <button class="btn btn-success" onclick="logCall()">Log Verbal Handover</button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop center" id="complianceModal" onclick="if(event.target===this)closeModal('complianceModal')">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div style="font-size:16px;font-weight:700;">Backend Compliance &amp; Regulatory Architecture</div>
+      <button class="x-btn" onclick="closeModal('complianceModal')">&times;</button>
+    </div>
+    <div class="fact" style="margin-bottom:10px;"><div class="fact-k">EU MDR 2017/745 &amp; MDCG 2019-11</div><div class="fact-v" style="font-weight:500;font-size:12.5px;">Strict Non-SaMD communication and SLA timer layer. Zero AI diagnosis, zero automated clinical triage.</div></div>
+    <div class="fact" style="margin-bottom:10px;"><div class="fact-k">GDPR Art. 28 &amp; 32</div><div class="fact-v" style="font-weight:500;font-size:12.5px;">Pseudonymized Fallnummer metadata only; DICOM pixels stay inside hospital PACS/VPN. German/EU BSI-C5 target hosting.</div></div>
+    <div class="fact" style="margin-bottom:14px;"><div class="fact-k">German StrlSchG &sect;14 &amp; StrlSchV &sect;123</div><div class="fact-v" style="font-weight:500;font-size:12.5px;">Hub credentials and backup-hub agreements verified at onboarding; immutable timestamps written automatically with zero 03:00 form checkboxes.</div></div>
+    <div style="display:flex;justify-content:flex-end;"><button class="btn btn-primary" onclick="closeModal('complianceModal')">Close</button></div>
+  </div>
+</div>
+
+<div class="backdrop center" id="feedbackModal" onclick="if(event.target===this)closeModal('feedbackModal')">
+  <div class="modal" style="max-width:460px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="font-size:16px;font-weight:700;">Concept Test Feedback</div>
+      <button class="x-btn" onclick="closeModal('feedbackModal')">&times;</button>
+    </div>
+    <div class="field"><label class="f-lbl">1. Cuts overnight status phone calls? (1-5)</label><select id="fb1"><option>5 - Strongly Yes</option><option>4 - Yes</option><option>3 - Neutral</option></select></div>
+    <div class="field"><label class="f-lbl">2. 20-min backup-hub escalation realistic? (1-5)</label><select id="fb2"><option>5 - Strongly Realistic</option><option>4 - Realistic</option><option>3 - Needs Adjustment</option></select></div>
+    <div class="field"><label class="f-lbl">3. Willing to pilot at &euro;490/mo? (1-5)</label><select id="fb3"><option>5 - Ready to Pilot</option><option>4 - Interested</option><option>3 - After IT Review</option></select></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;"><button class="btn btn-outline" onclick="closeModal('feedbackModal')">Cancel</button><button class="btn btn-primary" onclick="closeModal('feedbackModal'); showToast('Feedback saved & copied!')">Save &amp; Copy</button></div>
+  </div>
+</div>
+
+<script>
+  const INIT_SEC = 3*3600 + 28*60;
+  const MINI_C = 2 * Math.PI * 16; // 100.53
+  const BIG_C = 2 * Math.PI * 29;  // 182.21
+
+  let shiftSec = INIT_SEC;
+  let role = 'ed';
+  let filter = 'all';
+  let activeId = '#0314';
+  let activeTab = 'overview';
+  let nextNum = 316;
+  let callsAvoided = 11;
+  let soundOn = false;
+  let audioCtx = null;
+  let selPrio = 'stroke';
+  let callInt = null, callSec = 0;
+
+  const MACROS = {
+    stroke: "STRUCTURED STROKE REPORT (cCT + CTA):\n- Hemorrhage: No acute intracranial hemorrhage.\n- Parenchyma: Early ischemic changes left MCA territory, ASPECTS 8.\n- Vessels (CTA): Left M1 occlusion.\n- Coordination: Active Apixaban noted; recommend immediate TEMPiS consult and transfer coordination.",
+    trauma: "STRUCTURED HEAD TRAUMA REPORT (cCT nativ):\n- Hemorrhage: No acute epidural, subdural, or subarachnoid hemorrhage.\n- Midline: Centered, basal cisterns open. No acute skull fracture.",
+    aorta: "STRUCTURED AORTIC CTA REPORT:\n- Ascending / Arch / Descending Aorta: No intimal flap, no Stanford Type A/B dissection, no hemopericardium.",
+    abdomen: "STRUCTURED ACUTE ABDOMEN REPORT (CT KM):\n- Free Air / Fluid: No pneumoperitoneum.\n- Vessels / Bowel: Patent SMA/SMV; uncomplicated acute sigmoid diverticulitis.",
+    wbct: "STRUCTURED POLYTRAUMA REPORT (WBCT):\n- Cranium/C-Spine, Thorax, Abdomen/Pelvis: No acute ICH, pneumothorax, or solid-organ laceration."
+  };
+
+  function seed() {
+    return [
+      {
+        id:'#0315', createdSec:3*3600+24*60, scan:'CT-Angiographie Thorax / Aorta', priority:'urgent', slaMin:45,
+        caseId:'FALL-2026-8842 (Male, 59y)', clinical:'Tearing retrosternal pain · BP R 185/100 vs L 148/82 · D-Dimer 6.4',
+        anticoag:'None Known · eGFR 74', stage:1, etaMin:22, hub:'Hub München', reader:'MTRA Scanning (CT-1)',
+        dicom:'Acquiring in CT-1 (286 / 412 slices)', escalated:false, crit:false, report:'', revised:false, revText:'', revAck:false,
+        checks:[false,false,false,false],
+        chat:[{from:'ed',name:'Dr. Weber',t:'03:25 Uhr',text:'Suspected Stanford A; MTRA running arterial bolus now.'}],
+        logs:[{t:'03:24 Uhr',tag:'ED',msg:'Ticket #0315 created (Urgent Acute, 45-min SLA).'}]
+      },
+      {
+        id:'#0314', createdSec:3*3600+12*60, scan:'Head CT (cCT nativ + CTA)', priority:'stroke', slaMin:20,
+        caseId:'FALL-2026-8839 (Female, 74y)', clinical:'NIHSS 11 · Right hemiparesis + global aphasia · Onset 47 min ago',
+        anticoag:'DOAC (Apixaban 5mg, ~6h ago) · eGFR 68', stage:3, etaMin:6, hub:'Hub München', reader:'Dr. Bauer (Hub München)',
+        dicom:'412 slices · Verified at Hub München', escalated:false, crit:false, report:'', revised:false, revText:'', revAck:false,
+        checks:[true,false,false,false],
+        chat:[
+          {from:'ed',name:'Dr. Weber',t:'03:14 Uhr',text:'Last Apixaban dose ~6h ago; TEMPiS neuro on standby.'},
+          {from:'rad',name:'Dr. Bauer (MUC)',t:'03:19 Uhr',text:'Received. Reviewing CTA vessel tree now; report in ~6 min.'}
+        ],
+        logs:[
+          {t:'03:12 Uhr',tag:'ED',msg:'Ticket #0314 created (Code Stroke, 20-min SLA).'},
+          {t:'03:16 Uhr',tag:'PACS',msg:'DICOM cCT + CTA verified at Hub München.'},
+          {t:'03:18 Uhr',tag:'RAD',msg:'Claimed by Dr. Bauer (Hub München). Reading Now.'}
+        ]
+      },
+      {
+        id:'#0312', createdSec:2*3600+51*60, scan:'Head Trauma CT (cCT nativ)', priority:'trauma', slaMin:30,
+        caseId:'FALL-2026-8836 (Male, 78y)', clinical:'Ground-level fall · Progressive somnolence (GCS 14 -> 12)',
+        anticoag:'Marcumar (INR 3.2) · Non-Contrast', stage:2, etaMin:null, hub:'Hub München', reader:'Unclaimed in Queue',
+        dicom:'198 slices · Verified at Hub München', escalated:false, crit:false, report:'', revised:false, revText:'', revAck:false,
+        checks:[false,false,false,false],
+        chat:[{from:'ed',name:'Dr. Weber',t:'03:22 Uhr',text:'GCS dropped to 12 on Marcumar (INR 3.2). Ready to escalate to Nürnberg.'}],
+        logs:[
+          {t:'02:51 Uhr',tag:'ED',msg:'Ticket #0312 created (Head Trauma, 30-min SLA).'},
+          {t:'03:21 Uhr',tag:'SYS',msg:'SLA BREACH: Unclaimed past 30 min. Backup Hub Nürnberg ready.'}
+        ]
+      },
+      {
+        id:'#0311', createdSec:2*3600+44*60, scan:'Abdomen / Pelvis Acute CT (KM)', priority:'urgent', slaMin:45,
+        caseId:'FALL-2026-8838 (Female, 68y)', clinical:'Diffuse abdominal guarding · Lactate 4.1 mmol/L · Atrial fibrillation',
+        anticoag:'None Known · eGFR 54', stage:2, etaMin:14, hub:'Hub München', reader:'Queue #2 (Hub München)',
+        dicom:'520 slices · Verified at Hub München', escalated:false, crit:false, report:'', revised:false, revText:'', revAck:false,
+        checks:[false,false,false,false],
+        chat:[{from:'ed',name:'Dr. Weber',t:'02:50 Uhr',text:'Venous + arterial phase uploaded; ruling out mesenteric ischemia.'}],
+        logs:[{t:'02:44 Uhr',tag:'ED',msg:'Ticket #0311 created (Urgent Acute, 45-min SLA).'}]
+      },
+      {
+        id:'#0309', createdSec:1*3600+15*60, scan:'Whole-Body Trauma CT (WBCT)', priority:'trauma', slaMin:30,
+        caseId:'FALL-2026-8831 (Male, 39y)', clinical:'Motorcycle collision (60 km/h) · Stable · Thoracic back tenderness',
+        anticoag:'None Known · eGFR >60', stage:4, etaMin:0, hub:'Hub München', reader:'Dr. Bauer · OA Dr. Hofstetter',
+        dicom:'984 slices · Verified at Hub München', escalated:false, crit:false,
+        report:'No acute intracranial hemorrhage, no pneumothorax or hemothorax, no free intra-abdominal fluid or solid-organ laceration.',
+        revised:true,
+        revText:'Subtle non-displaced T6 vertebral body fracture (AO Type A1) with mild prevertebral hematoma on thin-slice sagittal bone reconstruction. Recommend spine immobilization and Trauma/Orthopedics consult.',
+        revAck:false,
+        checks:[true,true,false,true],
+        chat:[{from:'rad',name:'OA Dr. Hofstetter',t:'07:10 Uhr',text:'Posted 07:10 morning addendum (T6 AO Type A1). Please acknowledge closed-loop.'}],
+        logs:[
+          {t:'01:15 Uhr',tag:'ED',msg:'Ticket #0309 created (Polytrauma WBCT, 30-min SLA).'},
+          {t:'01:41 Uhr',tag:'RAD',msg:'Preliminary report delivered (26 min total TAT).'},
+          {t:'07:10 Uhr',tag:'SYS',msg:'MORNING REVISION ALERT posted by OA Dr. Hofstetter.'}
+        ]
+      }
+    ];
+  }
+  let tickets = seed();
+
+  function chime(k) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = k==='alert'?'triangle':'sine';
+      o.frequency.value = k==='alert'?880:k==='ready'?659:540;
+      g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.18);
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.18);
+    } catch(e){}
+  }
+
+  function fmtHM(sec) { const s=((sec%86400)+86400)%86400; return `${String(Math.floor(s/3600)).padStart(2,'0')}:${String(Math.floor((s%3600)/60)).padStart(2,'0')} Uhr`; }
+  function fmtMS(sec) { const a=Math.abs(Math.floor(sec)); return `${String(Math.floor(a/60)).padStart(2,'0')}:${String(a%60).padStart(2,'0')}`; }
+  function getSla(t) {
+    const el = Math.max(0, shiftSec - t.createdSec), tot = t.slaMin*60, rem = tot - el;
+    if (t.stage===4) return {st:'done', ratio:1, short:'OK', txt:'Ready', col:'var(--green)', breached:false, elMin:Math.floor(el/60)};
+    if (t.escalated) return {st:'nbg', ratio:0.75, short:'NBG', txt:'Backup', col:'var(--green)', breached:false, elMin:Math.floor(el/60)};
+    if (rem<=0) return {st:'breach', ratio:1, short:'+'+Math.floor(Math.abs(rem)/60)+'m', txt:'+'+fmtMS(rem), col:'var(--red)', breached:true, elMin:Math.floor(el/60)};
+    const r = Math.max(0, Math.min(1, rem/tot));
+    return {st:rem<=300?'warn':'ok', ratio:r, short:Math.ceil(rem/60)+'m', txt:fmtMS(rem), col:rem<=300?'var(--amber)':'var(--accent)', breached:false, elMin:Math.floor(el/60)};
+  }
+  function pName(p) { return p==='stroke'?'Code Stroke':p==='trauma'?'Head Trauma':'Urgent CT'; }
+  function pTag(p) { return p==='stroke'?'t-red':p==='trauma'?'t-amber':'t-blue'; }
+
+  let toastT=null;
+  function showToast(m) {
+    const e=document.getElementById('toast'); e.textContent=m; e.classList.add('show');
+    clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('show'), 3200);
+  }
+
+  function toggleMenu(e) { e.stopPropagation(); document.getElementById('toolsMenu').classList.toggle('open'); }
+  function closeMenu() { document.getElementById('toolsMenu').classList.remove('open'); }
+  document.addEventListener('click', closeMenu);
+
+  function setRole(r) {
+    role = r;
+    document.getElementById('roleEdBtn').classList.toggle('active', r==='ed');
+    document.getElementById('roleRadBtn').classList.toggle('active', r==='rad');
+    document.getElementById('mRoleLbl').textContent = r==='ed'?'ED Role':'Rad Role';
+    document.getElementById('inSubmitBtn').disabled = r==='rad';
+    renderQueue(); renderDetail();
+    showToast(r==='ed'?'Switched to ED Doctor (Dr. Weber)':'Switched to Radiologist (Dr. Bauer)');
+  }
+
+  function toggleTheme() {
+    const h=document.documentElement, d=h.getAttribute('data-theme')==='dark';
+    h.setAttribute('data-theme', d?'light':'dark');
+  }
+  function toggleSound() {
+    soundOn = !soundOn;
+    document.getElementById('menuSoundLbl').textContent = soundOn ? 'Mute Clinical Audio Chimes' : 'Enable Clinical Audio Chimes';
+    if (soundOn) chime('ready');
+    showToast(soundOn?'Audio chimes enabled.':'Audio chimes muted.');
+  }
+
+  function mSwitch(p) {
+    document.getElementById('leftPane').classList.toggle('m-hide', p!=='queue');
+    document.getElementById('rightPane').classList.toggle('m-hide', p!=='detail');
+    document.getElementById('mTabQ').classList.toggle('active', p==='queue');
+    document.getElementById('mTabC').classList.toggle('active', p==='detail');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function setFilter(f) {
+    filter = f;
+    document.querySelectorAll('#filterTabs .seg-tab').forEach(b=>b.classList.toggle('active', b.dataset.f===f));
+    renderQueue();
+  }
+
+  function setCaseTab(tab) {
+    activeTab = tab;
+    ['overview','messages','network'].forEach(k => {
+      document.getElementById('ct'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('active', k===tab);
+      document.getElementById('tb'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('active', k===tab);
+    });
+  }
+
+  // ===== RENDER LEFT QUEUE (CALM & 3-SECOND SCANNABLE) =====
+  function renderQueue() {
+    const alerts = tickets.filter(t => getSla(t).breached || (t.revised && !t.revAck));
+    document.getElementById('qCount').textContent = String(tickets.length);
+    document.getElementById('alertCnt').textContent = String(alerts.length);
+    document.getElementById('callsTag').innerHTML = `<span class="dot"></span> 0 Calls (${callsAvoided} saved)`;
+    const mb = document.getElementById('mBadge');
+    mb.textContent = String(alerts.length);
+    mb.classList.toggle('show', alerts.length > 0);
+
+    const list = tickets.filter(t => {
+      if (filter==='alerts') return getSla(t).breached || (t.revised && !t.revAck);
+      if (filter==='ready') return t.stage===4;
+      return true;
+    });
+
+    document.getElementById('queueList').innerHTML = list.map(t => {
+      const s = getSla(t);
+      const off = (MINI_C * (1 - s.ratio)).toFixed(2);
+      let line3 = t.reader;
+      if (t.revised && !t.revAck) line3 = 'Morning Revision Diff · Action Needed';
+      else if (s.breached) line3 = `SLA Breached (${s.txt}) · Escalate`;
+      else if (t.stage===3) line3 = `Reading Now · Est. ~${t.etaMin||6} min`;
+      return `
+        <div class="q-card ${t.id===activeId?'active':''} ${s.breached?'breach':''}" onclick="selectCase('${t.id}')">
+          <div class="mini-ring">
+            <svg viewBox="0 0 38 38">
+              <circle class="bg" cx="19" cy="19" r="16"/>
+              <circle class="fg" data-ring="${t.id}" cx="19" cy="19" r="16" stroke="${s.col}" stroke-dasharray="${MINI_C.toFixed(2)}" stroke-dashoffset="${off}"/>
+            </svg>
+            <span class="mini-ring-txt mono" data-rtxt="${t.id}">${s.short}</span>
+          </div>
+          <div class="q-info">
+            <div class="q-row1">
+              <span class="q-id mono">${t.id} &middot; ${fmtHM(t.createdSec)}</span>
+              <span class="tag ${pTag(t.priority)}"><span class="dot"></span> ${pName(t.priority)}</span>
+            </div>
+            <div class="q-scan">${t.scan}</div>
+            <div class="q-status" style="${s.breached?'color:var(--red-ink);font-weight:600;':(t.revised&&!t.revAck)?'color:var(--amber-ink);font-weight:600;':''}">${line3}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function selectCase(id) {
+    activeId = id;
+    document.getElementById('mCaseLbl').textContent = id;
+    renderQueue(); renderDetail();
+    if (window.innerWidth <= 860) mSwitch('detail');
+  }
+
+  // ===== RENDER RIGHT DETAIL (ONLY 3 CLEAN SECTIONS) =====
+  function renderDetail() {
+    const t = tickets.find(x=>x.id===activeId) || tickets[0];
+    if (!t) return;
+    const s = getSla(t);
+
+    // 1. Hero + 4-Step Delivery Tracker
+    const bf = document.getElementById('bigRingFg');
+    bf.setAttribute('stroke', s.col);
+    bf.setAttribute('stroke-dashoffset', (BIG_C * (1 - s.ratio)).toFixed(2));
+    document.getElementById('bigRingTime').textContent = s.txt;
+    document.getElementById('bigRingSub').textContent = t.stage===4?'Done':t.escalated?'NBG':`SLA ${t.slaMin}m`;
+
+    document.getElementById('dId').textContent = t.id;
+    const dp = document.getElementById('dPrio');
+    dp.className = 'tag ' + pTag(t.priority);
+    dp.innerHTML = `<span class="dot"></span> ${pName(t.priority)}`;
+    document.getElementById('dScan').textContent = t.scan;
+    document.getElementById('dMeta').textContent = `${t.caseId} · Sent ${fmtHM(t.createdSec)} · ${t.reader}`;
+
+    const wMap = {1:'0%',2:'25%',3:'50%',4:'75%'};
+    document.getElementById('trFill').style.width = wMap[t.stage] || '0%';
+    for (let i=1; i<=4; i++) {
+      const d = document.getElementById('tDot'+i);
+      d.className = 'tr-dot';
+      if (i===4 && t.stage===4 && t.revised && !t.revAck) { d.classList.add('d-now'); d.textContent='!'; }
+      else if (i < t.stage || (t.stage===4 && i===4)) { d.classList.add('d-done'); d.innerHTML='&#10003;'; }
+      else if (i===t.stage) { d.classList.add(s.breached?'d-breach':'d-now'); d.textContent=String(i); }
+      else { d.classList.add('d-todo'); d.textContent=String(i); }
+    }
+    document.getElementById('tSub1').textContent = fmtHM(t.createdSec);
+    document.getElementById('tSub2').textContent = t.stage>=2 ? t.hub : 'Scanning';
+    document.getElementById('tSub3').textContent = t.stage>=3 ? (t.escalated?'Dr. Klein':'Dr. Bauer') : (s.breached?'Breached':'Waiting');
+    document.getElementById('tSub4').textContent = t.stage===4 ? (t.revised&&!t.revAck?'Revised 07:10':'Delivered') : (t.etaMin?`Est. ~${t.etaMin}m`:'Standby');
+
+    // 2. Single Contextual Action Banner (ONLY if Breach, Morning Revision, Stage 1, or Rad Claim)
+    const ab = document.getElementById('actionBanner');
+    ab.className = 'action-banner';
+    if (s.breached) {
+      ab.classList.add('show','ab-red');
+      ab.innerHTML = `
+        <div class="ab-head">
+          <div><div class="ab-title">SLA Breached (${s.elMin} / ${t.slaMin} min)</div><div class="ab-desc">This urgent scan exceeded its doctor-set SLA window at Hub M&uuml;nchen. Reroute with 1 click to contracted Backup Hub N&uuml;rnberg.</div></div>
+          <button class="btn btn-danger" onclick="escalate()">Escalate to Backup Hub N&uuml;rnberg &rarr;</button>
+        </div>`;
+    } else if (t.revised && !t.revAck) {
+      ab.classList.add('show','ab-amber');
+      ab.innerHTML = `
+        <div class="ab-title">07:10 Morning Senior Revision: Closed-Loop Acknowledgment Required</div>
+        <div class="diff-grid">
+          <div class="diff-col diff-old"><strong>01:41 Overnight Preliminary:</strong><br>${t.report}</div>
+          <div class="diff-col diff-new"><strong>07:10 Senior Final Addendum:</strong><br>${t.revText}</div>
+        </div>
+        ${role==='ed'
+          ? `<button class="btn btn-primary" onclick="ackRev()">Acknowledge &amp; Log Clinical Action (Dr. Weber)</button>`
+          : `<div style="font-size:12px;font-weight:600;">Switch to ED Doctor (Dr. Weber) to sign closed-loop acknowledgment.</div>`}`;
+    } else if (role==='rad' && t.stage===2) {
+      ab.classList.add('show','ab-blue');
+      ab.innerHTML = `
+        <div class="ab-head">
+          <div><div class="ab-title">Study Ready to Claim</div><div class="ab-desc">Claim this verified DICOM study as Dr. Bauer (Hub M&uuml;nchen) to push live ETA to the rural ED.</div></div>
+          <button class="btn btn-primary" onclick="claim()">Claim &amp; Start Reading &rarr;</button>
+        </div>`;
+    } else if (t.stage===1) {
+      ab.classList.add('show','ab-blue');
+      ab.innerHTML = `
+        <div class="ab-head">
+          <div><div class="ab-title">MTRA Acquiring Scan in CT-1</div><div class="ab-desc">DICOM series streaming to Hub M&uuml;nchen.</div></div>
+          <button class="btn btn-primary btn-sm" onclick="verifyDicom()">Verify DICOM Arrival Now &rarr;</button>
+        </div>`;
+    }
+
+    // 3. Tab 1: Overview & Report
+    document.getElementById('fClinical').textContent = t.clinical;
+    const risk = t.anticoag.includes('DOAC') || t.anticoag.includes('Marcumar');
+    document.getElementById('fAcBox').classList.toggle('risk', risk);
+    document.getElementById('fAnticoag').textContent = t.anticoag;
+    document.getElementById('fHub').textContent = `${t.hub} (${t.reader})`;
+    document.getElementById('fDicom').textContent = t.dicom;
+
+    const isRad = role==='rad';
+    document.getElementById('radEditor').style.display = (isRad && t.stage>=3) ? 'block' : 'none';
+    document.getElementById('edReport').style.display = (!isRad || t.stage<3) ? 'block' : 'none';
+    if (isRad && t.stage>=3) {
+      document.getElementById('radText').value = t.report || '';
+      document.getElementById('critChk').checked = !!t.crit;
+    }
+
+    const rt = document.getElementById('repTag'), rb = document.getElementById('repBox'), rbtns = document.getElementById('repBtns');
+    if (t.report) {
+      rt.className = t.revised&&!t.revAck ? 'tag t-amber' : t.crit ? 'tag t-red' : 'tag t-green';
+      rt.innerHTML = `<span class="dot"></span> ${t.revised&&!t.revAck?'Preliminary (Superseded 07:10)':t.crit?'Critical Finding Delivered':'Preliminary Delivered'}`;
+      rb.textContent = t.report;
+      rbtns.innerHTML = !t.revised ? `<button class="btn btn-outline btn-sm" onclick="simRev()">Simulate 07:10 Morning Revision</button>` : '';
+    } else {
+      rt.className = 'tag'; rt.innerHTML = `<span class="dot" style="background:var(--muted);"></span> ${t.stage===3?'Reading Now':'Awaiting Report'}`;
+      rb.textContent = t.stage===3 ? `${t.reader} is actively reviewing the scan in certified PACS. The preliminary report will appear here automatically.` : 'No report submitted yet. Switch to Radiologist (Dr. Bauer) to claim and submit a structured report.';
+      rbtns.innerHTML = !isRad ? `<button class="btn btn-outline btn-sm" onclick="setRole('rad')">Switch to Radiologist &rarr;</button>` : '';
+    }
+
+    // Tab 2: Messages
+    document.getElementById('msgCnt').textContent = String(t.chat.length);
+    const cb = document.getElementById('chatBox');
+    cb.innerHTML = t.chat.map(m => `<div class="msg ${m.from==='ed'?'msg-ed':'msg-rad'}"><div class="msg-m">${m.name} &middot; ${m.t}</div>${m.text}</div>`).join('');
+    cb.scrollTop = cb.scrollHeight;
+    const cList = role==='ed' ? ['eGFR >60 confirmed','TEMPiS on standby','Patient deteriorating'] : ['Report in ~3 min','CTA vessels clear','Please call back'];
+    document.getElementById('chatChips').innerHTML = cList.map(c=>`<button type="button" class="chip" onclick="quickChat('${c}')">${c}</button>`).join('');
+
+    // Tab 3: Network & Audit
+    document.getElementById('pMuc').setAttribute('class', t.escalated||s.breached ? 'net-fail' : 'net-active');
+    document.getElementById('pNbg').setAttribute('class', t.escalated ? 'net-backup' : 'net-standby');
+    document.getElementById('tMuc').textContent = t.escalated ? 'Hub München (Timeout · Failover)' : s.breached ? 'Hub München (SLA Breached)' : 'Hub München (Primary · 2 Readers)';
+    document.getElementById('tNbg').textContent = t.escalated ? 'Hub Nürnberg (§123 Active · Dr. Klein)' : 'Hub Nürnberg (Backup §123 · Standby)';
+
+    const chks = ['TEMPiS tele-neuro consult called','Receiving center bed notified','Rescue transport dispatched','Bedside ZNA team briefed'];
+    document.getElementById('chkList').innerHTML = chks.map((lbl,i)=>`<label class="chk-item ${t.checks[i]?'done':''}"><input type="checkbox" ${t.checks[i]?'checked':''} onchange="toggleChk(${i})">${lbl}</label>`).join('');
+    document.getElementById('auditList').innerHTML = t.logs.map(l=>`<div class="tl"><strong class="mono">${l.t}</strong> [${l.tag}] ${l.msg}</div>`).join('');
+  }
+
+  // ===== ACTIONS =====
+  function verifyDicom() {
+    const t=tickets.find(x=>x.id===activeId); if(!t) return;
+    t.stage=2; t.reader='Unclaimed in Queue'; t.dicom='412 slices · Verified at Hub München';
+    t.logs.push({t:fmtHM(shiftSec),tag:'PACS',msg:'DICOM verified at Hub München.'});
+    chime('ping'); renderQueue(); renderDetail(); showToast(`${t.id}: DICOM verified.`);
+  }
+  function claim() {
+    const t=tickets.find(x=>x.id===activeId); if(!t) return;
+    t.stage=3; t.etaMin=t.priority==='stroke'?7:11; t.reader='Dr. Bauer (Hub München)';
+    t.logs.push({t:fmtHM(shiftSec),tag:'RAD',msg:'Claimed by Dr. Bauer (Hub München).'});
+    callsAvoided++; chime('ping'); renderQueue(); renderDetail(); showToast(`${t.id} claimed by Dr. Bauer!`);
+  }
+  function useMacro(k) { document.getElementById('radText').value = MACROS[k]||''; }
+  function submitReport() {
+    const t=tickets.find(x=>x.id===activeId); const txt=document.getElementById('radText').value.trim();
+    if(!t||!txt){ showToast('Enter findings or choose a template first.'); return; }
+    t.report=txt; t.crit=document.getElementById('critChk').checked; t.stage=4; t.etaMin=0;
+    t.reader=(t.escalated?'Dr. Klein (NBG)':'Dr. Bauer (MUC)')+' (Ready)';
+    t.logs.push({t:fmtHM(shiftSec),tag:'RAD',msg:'Preliminary report delivered to ZNA.'});
+    callsAvoided+=2; chime('ready'); renderQueue(); renderDetail(); showToast(`Report delivered for ${t.id}!`);
+  }
+  function escalate() {
+    const t=tickets.find(x=>x.id===activeId); if(!t) return;
+    t.escalated=true; t.stage=3; t.hub='Hub Nürnberg (Backup)'; t.reader='Dr. Klein (Hub Nürnberg)'; t.etaMin=8;
+    t.logs.push({t:fmtHM(shiftSec),tag:'SYS',msg:'Escalated to Backup Hub Nürnberg (§123). Dr. Klein reading now.'});
+    t.chat.push({from:'rad',name:'Dr. Klein (NBG)',t:fmtHM(shiftSec),text:'Backup Hub Nürnberg accepted escalation. Reading now (~8 min).'});
+    chime('ready'); renderQueue(); renderDetail(); showToast(`${t.id} rerouted live to Backup Hub Nürnberg!`);
+  }
+  function simRev() {
+    const t=tickets.find(x=>x.id===activeId); if(!t) return;
+    t.revised=true; t.revAck=false; t.revText='Clinically relevant addendum added at 07:10 morning review. Prompt ED follow-up advised.';
+    t.logs.push({t:'07:10 Uhr',tag:'SYS',msg:'Morning senior revision posted.'});
+    chime('alert'); renderQueue(); renderDetail(); showToast(`07:10 Morning Revision triggered on ${t.id}.`);
+  }
+  function ackRev() {
+    const t=tickets.find(x=>x.id===activeId); if(!t) return;
+    t.revAck=true; t.logs.push({t:fmtHM(shiftSec),tag:'ED',msg:'Morning revision signed closed-loop by Dr. Lukas Weber.'});
+    chime('ready'); renderQueue(); renderDetail(); showToast(`Closed-loop revision signed for ${t.id}.`);
+  }
+  function toggleChk(i) { const t=tickets.find(x=>x.id===activeId); if(!t) return; t.checks[i]=!t.checks[i]; renderDetail(); }
+
+  function quickChat(txt) { document.getElementById('chatInp').value=txt; sendChat(new Event('submit')); }
+  function sendChat(e) {
+    e.preventDefault(); const inp=document.getElementById('chatInp'), txt=inp.value.trim(), t=tickets.find(x=>x.id===activeId);
+    if(!txt||!t) return; inp.value='';
+    t.chat.push({from:role, name:role==='ed'?'Dr. Weber':'Dr. Bauer', t:fmtHM(shiftSec), text:txt});
+    callsAvoided++; renderQueue(); renderDetail();
+    const rFrom = role==='ed'?'rad':'ed', rName = rFrom==='rad'?(t.escalated?'Dr. Klein (NBG)':'Dr. Bauer (MUC)'):'Dr. Weber (ZNA)';
+    const ti = document.getElementById('typingTxt');
+    setTimeout(()=>{ ti.textContent=`${rName} is typing...`; ti.style.display='block'; }, 300);
+    setTimeout(()=>{
+      ti.style.display='none';
+      t.chat.push({from:rFrom, name:rName, t:fmtHM(shiftSec), text:rFrom==='rad'?`Acknowledged for ${t.id}. Continuing priority review.`:'Thank you, ZNA team ready.'});
+      chime('ping'); renderQueue(); renderDetail();
+    }, 1400);
+  }
+
+  // ===== DRAWERS & MODALS =====
+  function openDrawer(id) { if(id==='roiDrawer') fillRoi(); document.getElementById(id).classList.add('open'); }
+  function closeDrawer(id) { document.getElementById(id).classList.remove('open'); }
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); if(id==='callModal'&&callInt){clearInterval(callInt);callInt=null;} }
+
+  function openIntake() { document.getElementById('nextId').textContent='#0'+nextNum; openDrawer('intakeDrawer'); }
+  function pickPrio(p) {
+    selPrio=p;
+    document.getElementById('pcStroke').className='p-card'+(p==='stroke'?' sel-stroke':'');
+    document.getElementById('pcTrauma').className='p-card'+(p==='trauma'?' sel-trauma':'');
+    document.getElementById('pcUrgent').className='p-card'+(p==='urgent'?' sel-urgent':'');
+  }
+  function pickAnat(z) {
+    ['azHead','azThorax','azAbdomen','azWbct'].forEach(i=>document.getElementById(i).classList.remove('active'));
+    if(z==='head'){document.getElementById('azHead').classList.add('active');document.getElementById('inScan').value='Head CT (cCT nativ + CTA)';pickPrio('stroke');}
+    else if(z==='thorax'){document.getElementById('azThorax').classList.add('active');document.getElementById('inScan').value='CT-Angiographie Thorax / Aorta';pickPrio('urgent');}
+    else if(z==='abdomen'){document.getElementById('azAbdomen').classList.add('active');document.getElementById('inScan').value='Abdomen / Pelvis Acute CT (KM)';pickPrio('urgent');}
+    else {document.getElementById('azWbct').classList.add('active');document.getElementById('inScan').value='Whole-Body Trauma CT (Polytrauma WBCT)';pickPrio('trauma');}
+  }
+  function loadPreset(t) {
+    if(t==='stroke'){pickAnat('head');document.getElementById('inCase').value='FALL-2026-8845 (Male, 68y)';document.getElementById('inClin').value='NIHSS 12 · Right hemiparesis · Onset 42 min ago';document.getElementById('inAc').value='DOAC (Apixaban)';}
+    else if(t==='trauma'){pickAnat('head');pickPrio('trauma');document.getElementById('inScan').value='Head Trauma CT (cCT nativ)';document.getElementById('inCase').value='FALL-2026-8846 (Female, 81y)';document.getElementById('inClin').value='Fall on stairs · GCS 13';document.getElementById('inAc').value='Marcumar (INR >2.5)';}
+    else if(t==='aorta'){pickAnat('thorax');document.getElementById('inCase').value='FALL-2026-8848 (Male, 62y)';document.getElementById('inClin').value='Tearing chest pain · BP R 190/105 vs L 150/80';document.getElementById('inAc').value='None Known';}
+    else {pickAnat('abdomen');document.getElementById('inCase').value='FALL-2026-8847 (Male, 64y)';document.getElementById('inClin').value='Severe guarding · Lactate 3.9';document.getElementById('inAc').value='None Known';}
+  }
+  function submitTicket(e) {
+    e.preventDefault(); if(role!=='ed') return;
+    const id='#0'+nextNum++, sla=selPrio==='stroke'?20:selPrio==='trauma'?30:45;
+    tickets.unshift({
+      id, createdSec:shiftSec, scan:document.getElementById('inScan').value, priority:selPrio, slaMin:sla,
+      caseId:document.getElementById('inCase').value.trim(), clinical:document.getElementById('inClin').value.trim(),
+      anticoag:document.getElementById('inAc').value, stage:1, etaMin:11, hub:'Hub München', reader:'MTRA Scanning (CT-1)',
+      dicom:'Streaming to Hub München...', escalated:false, crit:false, report:'', revised:false, revText:'', revAck:false,
+      checks:[false,false,false,false], chat:[{from:'ed',name:'Dr. Weber',t:fmtHM(shiftSec),text:'Urgent CT ticket submitted.'}],
+      logs:[{t:fmtHM(shiftSec),tag:'ED',msg:`Ticket ${id} created (${pName(selPrio)}, ${sla}-min SLA).`}]
+    });
+    activeId=id; callsAvoided+=2; setFilter('all'); closeDrawer('intakeDrawer');
+    renderQueue(); renderDetail(); chime('ping'); showToast(`Ticket ${id} sent!`);
+    setTimeout(()=>{
+      const x=tickets.find(k=>k.id===id);
+      if(x&&x.stage===1){x.stage=2;x.reader='Unclaimed in Queue';x.dicom='412 slices · Verified at Hub München';renderQueue();if(activeId===id)renderDetail();showToast(`${id}: DICOM verified at Hub München.`);}
+    }, 3000);
+  }
+
+  function injectStroke() {
+    const id='#0'+nextNum++;
+    tickets.unshift({
+      id, createdSec:shiftSec, scan:'Head CT (cCT nativ + CTA)', priority:'stroke', slaMin:20,
+      caseId:'FALL-2026-8851 (Male, 71y)', clinical:'RTW Pre-Alert · Wake-up Stroke · NIHSS 16',
+      anticoag:'DOAC (Rivaroxaban) · eGFR >60', stage:2, etaMin:9, hub:'Hub München', reader:'Unclaimed (Priority #1)',
+      dicom:'412 slices · Verified at Hub München', escalated:false, crit:false, report:'', revised:false, revText:'', revAck:false,
+      checks:[true,false,false,false], chat:[{from:'ed',name:'Dr. Weber',t:fmtHM(shiftSec),text:'RTW Code Stroke NIHSS 16 arrived.'}],
+      logs:[{t:fmtHM(shiftSec),tag:'ED',msg:`Incoming RTW Code Stroke ${id} logged.`}]
+    });
+    activeId=id; setFilter('all'); renderQueue(); renderDetail(); chime('alert'); showToast(`Incoming Code Stroke ${id} added!`);
+  }
+
+  function fastForward(m) {
+    shiftSec += m*60;
+    tickets.forEach(t=>{ if(t.stage===1){t.stage=2;t.reader='Unclaimed in Queue';t.dicom='412 slices · Verified';} });
+    document.getElementById('shiftClock').textContent=fmtHM(shiftSec);
+    renderQueue(); renderDetail(); showToast(`Shift advanced +${m} min (${fmtHM(shiftSec)}).`);
+  }
+  function resetDemo() { shiftSec=INIT_SEC; tickets=seed(); activeId='#0314'; nextNum=316; callsAvoided=11; endTour(); setFilter('all'); setRole('ed'); showToast('Shift reset to 03:28 Uhr.'); }
+
+  function fillRoi() {
+    document.getElementById('roiCalls').textContent=`${callsAvoided} calls`;
+    document.getElementById('roiMins').textContent=`~${callsAvoided*4} min saved tonight`;
+    document.getElementById('roiPre').textContent = [
+      `NIGHTSCAN TRACK | 07:30 FRUEHBESPRECHUNG & §123 AUDIT`,
+      `Shift: ${fmtHM(shiftSec)} | Calls Avoided: ${callsAvoided}`,
+      ...tickets.map(t=>`${t.id} | ${fmtHM(t.createdSec)} | ${pName(t.priority)} | ${t.hub} | ${t.stage===4?'READY':getSla(t).txt}`)
+    ].join('\n');
+  }
+  function copyRoi() { if(navigator.clipboard) navigator.clipboard.writeText(document.getElementById('roiPre').textContent).catch(()=>{}); showToast('Shift audit report copied!'); }
+
+  function openPacs() {
+    const t=tickets.find(x=>x.id===activeId)||tickets[0];
+    document.getElementById('pacsAcc').textContent='ACC-2026-'+t.id.replace('#','');
+    document.getElementById('pacsScan').textContent=t.scan;
+    openModal('pacsModal');
+  }
+  function openCall() {
+    const t=tickets.find(x=>x.id===activeId)||tickets[0];
+    document.getElementById('callTitle').textContent = role==='ed' ? `Callback: ${t.escalated?'Hub Nürnberg':'Hub München'}` : 'Callback: ZNA Schockraum';
+    document.getElementById('callLine').textContent = role==='ed' ? (t.escalated?'+49 911 5550-340 (Dr. Klein)':'+49 89 5550-210 (Dr. Bauer)') : 'ZNA DECT -4410 (Dr. Weber)';
+    callSec=0; document.getElementById('callClock').textContent='00:00'; openModal('callModal');
+    clearInterval(callInt); callInt=setInterval(()=>{callSec++; document.getElementById('callClock').textContent=fmtMS(callSec);},1000);
+  }
+  function logCall() {
+    const t=tickets.find(x=>x.id===activeId);
+    if(t){t.logs.push({t:fmtHM(shiftSec),tag:'ED',msg:`Verbal handover logged (${fmtMS(callSec)}).`}); renderDetail();}
+    closeModal('callModal'); showToast('Verbal handover logged.');
+  }
+
+  // ===== 5-STEP TOUR =====
+  let tIdx=-1;
+  const STEPS = [
+    {txt:'<strong>1. Live Queue &amp; Delivery Tracker:</strong> See all 5 overnight CTs on the left and exact 4-step progress for Code Stroke #0314 on the right.', fn:()=>{setRole('ed');setCaseTab('overview');selectCase('#0314');}},
+    {txt:'<strong>2. 60-Second Urgent CT Ticket:</strong> Tap a body region to pick the CT protocol. Zero GDPR/§14 checkboxes in the 03:00 form.', fn:()=>{setRole('ed');openIntake();}},
+    {txt:'<strong>3. Automatic SLA Breach &amp; Failover (#0312):</strong> Click <em>Escalate to Backup Hub Nürnberg</em> to reroute the overdue Marcumar trauma scan.', fn:()=>{closeDrawer('intakeDrawer');setRole('ed');setCaseTab('overview');selectCase('#0312');}},
+    {txt:'<strong>4. Radiologist Workflow (#0311):</strong> Switched to Dr. Bauer. Click <em>Claim &amp; Start Reading</em> and submit a structured Abdomen report.', fn:()=>{setRole('rad');setCaseTab('overview');selectCase('#0311');}},
+    {txt:'<strong>5. Morning Revision Closed-Loop (#0309):</strong> Switched back to Dr. Weber. Compare 01:41 prelim vs. 07:10 T6 fracture addendum and acknowledge.', fn:()=>{setRole('ed');setCaseTab('overview');selectCase('#0309');}}
+  ];
+  function startTour(){tIdx=0;document.getElementById('tourCard').classList.add('show');runTour();}
+  function runTour(){document.getElementById('tourStep').textContent=`STEP ${tIdx+1} / 5`;document.getElementById('tourTxt').innerHTML=STEPS[tIdx].txt;document.getElementById('tourNext').textContent=tIdx===4?'Finish':'Next →';STEPS[tIdx].fn();}
+  function nextTour(){if(tIdx>=4){endTour();return;}tIdx++;runTour();}
+  function prevTour(){if(tIdx>0){tIdx--;runTour();}}
+  function endTour(){tIdx=-1;document.getElementById('tourCard').classList.remove('show');}
+
+  // ===== 1-SECOND LIVE TICKER =====
+  setInterval(()=>{
+    shiftSec++;
+    document.getElementById('shiftClock').textContent=fmtHM(shiftSec);
+    tickets.forEach(t=>{
+      const s=getSla(t);
+      const r=document.querySelector(`[data-ring="${t.id}"]`), x=document.querySelector(`[data-rtxt="${t.id}"]`);
+      if(r){r.setAttribute('stroke',s.col);r.setAttribute('stroke-dashoffset',(MINI_C*(1-s.ratio)).toFixed(2));}
+      if(x) x.textContent=s.short;
+    });
+    const c=tickets.find(k=>k.id===activeId);
+    if(c){const s=getSla(c);const bf=document.getElementById('bigRingFg');bf.setAttribute('stroke',s.col);bf.setAttribute('stroke-dashoffset',(BIG_C*(1-s.ratio)).toFixed(2));document.getElementById('bigRingTime').textContent=s.txt;}
+  }, 1000);
+
+  document.addEventListener('keydown', e=>{
+    if(e.key==='Escape'){['intakeDrawer','roiDrawer'].forEach(closeDrawer);['pacsModal','callModal','complianceModal','feedbackModal'].forEach(closeModal);endTour();closeMenu();}
+  });
+
+  (function init(){
+    const p=new URLSearchParams(window.location.search);
+    if(p.get('theme')==='dark') toggleTheme();
+    if(p.get('ticket')&&tickets.some(x=>x.id===p.get('ticket'))) activeId=p.get('ticket');
+    renderQueue(); renderDetail();
+  })();
+</script>
+</body>
+</html>
