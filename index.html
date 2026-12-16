@@ -450,7 +450,15 @@
     .tour-card { bottom: calc(72px + env(safe-area-inset-bottom)); left: 12px; right: 12px; width: auto; }
   }
   @media (max-width: 640px) {
-    .topbar { padding: 0 12px; }
+    .topbar { padding: 0 10px; gap: 6px; }
+    .tb-left { gap: 7px; }
+    .brand-txt { font-size: 13.5px; }
+    .clock-badge { white-space: nowrap; padding: 3px 7px; font-size: 10.5px; }
+    .hero-card { padding: 16px 15px; }
+    .hero-top { flex-direction: column; align-items: stretch; gap: 12px; }
+    .hero-l { width: 100%; align-items: center; }
+    .hero-h1 { font-size: 17px; }
+    #heroBtns { display: grid !important; grid-template-columns: 1fr 1fr; width: 100%; gap: 8px; }
     .facts, .diff-grid, .chk-list, .anat-wrap, .prio-grid, .pacs-grid { grid-template-columns: minmax(0, 1fr) !important; }
     .field input, .field select, .field textarea, .chat-row input, #radText { font-size: 16px !important; }
     .case-tabs { padding: 0 10px; }
