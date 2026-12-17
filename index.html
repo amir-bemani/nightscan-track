@@ -609,7 +609,7 @@
                 <span class="f-lbl">Write Preliminary Report (Dr. Bauer)</span>
                 <span class="tag t-blue"><span class="dot"></span> Radiologist Mode</span>
               </div>
-              <div class="chips">
+              <div class="chips" id="macroChips">
                 <button type="button" class="chip" onclick="useMacro('stroke')">Stroke Template</button>
                 <button type="button" class="chip" onclick="useMacro('trauma')">Trauma Template</button>
                 <button type="button" class="chip" onclick="useMacro('aorta')">Aorta Template</button>
@@ -621,14 +621,14 @@
                 <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--red-ink);cursor:pointer;">
                   <input type="checkbox" id="critChk"> Flag Critical Finding
                 </label>
-                <button class="btn btn-success" onclick="submitReport()">Submit Preliminary Report to ED</button>
+                <button class="btn btn-success" id="submitRepBtn" onclick="submitReport()">Submit Preliminary Report to ED</button>
               </div>
             </div>
 
             <!-- ED Read-Only Report -->
             <div id="edReport">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <span class="f-lbl">Preliminary Teleradiology Report</span>
+                <span class="f-lbl" id="repTitle">Preliminary Teleradiology Report</span>
                 <span class="tag" id="repTag"><span class="dot"></span> Awaiting</span>
               </div>
               <div class="report-box" id="repBox"></div>
@@ -743,6 +743,14 @@
           </svg>
         </div>
         <form id="intakeForm" onsubmit="submitTicket(event)">
+          <div style="background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-bottom:12px;">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-bottom:6px;">Auto-Filled Metadata (Read-Only)</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-bottom:6px;">
+              <div><div style="font-size:10px;color:var(--muted);">Hospital</div><input type="text" id="inHosp" value="Kreisklinik Oberbayern-S&uuml;d" readonly tabindex="-1" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11.5px;background:var(--surface);color:var(--ink-2);"></div>
+              <div><div style="font-size:10px;color:var(--muted);">Physician</div><input type="text" id="inDoc" value="Dr. Lukas Weber (ZNA)" readonly tabindex="-1" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11.5px;background:var(--surface);color:var(--ink-2);"></div>
+            </div>
+            <div><div style="font-size:10px;color:var(--muted);">Pseudonymized Case ID</div><input type="text" id="inCase" class="mono" value="FALL-2026-8845 (Male, 68y)" readonly tabindex="-1" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11.5px;background:var(--surface);color:var(--ink-2);"></div>
+          </div>
           <div class="field">
             <label class="f-lbl">1. Priority &amp; Doctor-Set SLA</label>
             <div class="prio-grid">
@@ -760,9 +768,8 @@
               <option value="Whole-Body Trauma CT (Polytrauma WBCT)">Whole-Body Trauma CT (Polytrauma WBCT)</option>
             </select>
           </div>
-          <div class="field"><label class="f-lbl">3. Pseudonymized Case ID</label><input type="text" id="inCase" class="mono" value="FALL-2026-8845 (Male, 68y)" required></div>
-          <div class="field"><label class="f-lbl">4. Key Clinical Context (NIHSS / GCS / Onset)</label><input type="text" id="inClin" value="NIHSS 12 · Right hemiparesis · Onset 42 min ago" required></div>
-          <div class="field"><label class="f-lbl">5. Blood Thinners (Anticoagulation)</label>
+          <div class="field"><label class="f-lbl">3. Clinical Context (NIHSS / GCS / Onset)</label><input type="text" id="inClin" value="NIHSS 12 &middot; Right hemiparesis &middot; Onset 42 min ago" required></div>
+          <div class="field"><label class="f-lbl">4. Blood Thinners (Anticoagulation)</label>
             <select id="inAc">
               <option value="DOAC (Apixaban)">DOAC (Apixaban / Rivaroxaban)</option>
               <option value="Marcumar (INR >2.5)">Marcumar / Warfarin</option>
@@ -792,10 +799,10 @@
     </div>
     <div class="d-body">
       <div class="facts">
-        <div class="fact"><div class="fact-k">Median Stroke TAT</div><div class="fact-v mono" style="font-size:18px;color:var(--green);">14.2 min</div><div style="font-size:11px;color:var(--muted);">vs. 31m phone baseline</div></div>
-        <div class="fact"><div class="fact-k">30-Day SLA</div><div class="fact-v mono" style="font-size:18px;color:var(--accent);">94.6%</div><div style="font-size:11px;color:var(--muted);">MUC 92% &middot; NBG 100%</div></div>
-        <div class="fact"><div class="fact-k">Calls Avoided</div><div class="fact-v mono" style="font-size:18px;" id="roiCalls">11 calls</div><div style="font-size:11px;color:var(--muted);" id="roiMins">~44 min saved tonight</div></div>
-        <div class="fact"><div class="fact-k">&euro;490/mo Pilot ROI</div><div class="fact-v mono" style="font-size:18px;color:var(--green);">&lt;2 shifts</div><div style="font-size:11px;color:var(--muted);">Monthly break-even</div></div>
+        <div class="fact"><div class="fact-k">Median Stroke TAT <span style="font-weight:500;text-transform:none;color:var(--amber-ink);">&middot; Simulated demo data</span></div><div class="fact-v mono" style="font-size:18px;color:var(--green);">14.2 min</div><div style="font-size:11px;color:var(--muted);">vs. 31m phone baseline</div></div>
+        <div class="fact"><div class="fact-k">30-Day SLA <span style="font-weight:500;text-transform:none;color:var(--amber-ink);">&middot; Simulated demo data</span></div><div class="fact-v mono" style="font-size:18px;color:var(--accent);">94.6%</div><div style="font-size:11px;color:var(--muted);">MUC 92% &middot; NBG 100%</div></div>
+        <div class="fact"><div class="fact-k">Calls Avoided <span style="font-weight:500;text-transform:none;color:var(--amber-ink);">&middot; Simulated demo data</span></div><div class="fact-v mono" style="font-size:18px;" id="roiCalls">11 calls</div><div style="font-size:11px;color:var(--muted);" id="roiMins">~44 min saved tonight</div></div>
+        <div class="fact"><div class="fact-k">&euro;490/mo Pilot ROI <span style="font-weight:500;text-transform:none;color:var(--amber-ink);">&middot; Simulated demo data</span></div><div class="fact-v mono" style="font-size:18px;color:var(--green);">&lt;2 shifts</div><div style="font-size:11px;color:var(--muted);">Monthly break-even</div></div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <span class="f-lbl">07:30 Fr&uuml;hbesprechung &amp; &sect;123 Audit Summary</span>
@@ -939,13 +946,13 @@
         ]
       },
       {
-        id:'#0311', createdSec:2*3600+44*60, scan:'Abdomen / Pelvis Acute CT (KM)', priority:'urgent', slaMin:45,
+        id:'#0311', createdSec:3*3600+2*60, scan:'Abdomen / Pelvis Acute CT (KM)', priority:'urgent', slaMin:45,
         caseId:'FALL-2026-8838 (Female, 68y)', clinical:'Diffuse abdominal guarding · Lactate 4.1 mmol/L · Atrial fibrillation',
         anticoag:'None Known · eGFR 54', stage:2, etaMin:14, hub:'Hub München', reader:'Queue #2 (Hub München)',
         dicom:'520 slices · Verified at Hub München', escalated:false, crit:false, report:'', revised:false, revText:'', revAck:false,
         checks:[false,false,false,false],
-        chat:[{from:'ed',name:'Dr. Weber',t:'02:50 Uhr',text:'Venous + arterial phase uploaded; ruling out mesenteric ischemia.'}],
-        logs:[{t:'02:44 Uhr',tag:'ED',msg:'Ticket #0311 created (Urgent Acute, 45-min SLA).'}]
+        chat:[{from:'ed',name:'Dr. Weber',t:'03:06 Uhr',text:'Venous + arterial phase uploaded; ruling out mesenteric ischemia.'}],
+        logs:[{t:'03:02 Uhr',tag:'ED',msg:'Ticket #0311 created (Urgent Acute, 45-min SLA).'}]
       },
       {
         id:'#0309', createdSec:1*3600+15*60, scan:'Whole-Body Trauma CT (WBCT)', priority:'trauma', slaMin:30,
@@ -1049,7 +1056,7 @@
 
   // ===== RENDER LEFT QUEUE (CALM & 3-SECOND SCANNABLE) =====
   function renderQueue() {
-    const alerts = tickets.filter(t => getSla(t).breached || (t.revised && !t.revAck));
+    const alerts = tickets.filter(t => (getSla(t).breached && t.stage < 3) || (t.revised && !t.revAck));
     document.getElementById('qCount').textContent = String(tickets.length);
     document.getElementById('alertCnt').textContent = String(alerts.length);
     document.getElementById('callsTag').innerHTML = `<span class="dot"></span> 0 Calls (${callsAvoided} saved)`;
@@ -1058,7 +1065,7 @@
     mb.classList.toggle('show', alerts.length > 0);
 
     const list = tickets.filter(t => {
-      if (filter==='alerts') return getSla(t).breached || (t.revised && !t.revAck);
+      if (filter==='alerts') return (getSla(t).breached && t.stage < 3) || (t.revised && !t.revAck);
       if (filter==='ready') return t.stage===4;
       return true;
     });
@@ -1066,12 +1073,13 @@
     document.getElementById('queueList').innerHTML = list.map(t => {
       const s = getSla(t);
       const off = (MINI_C * (1 - s.ratio)).toFixed(2);
+      const unclaimedBreach = s.breached && t.stage < 3;
       let line3 = t.reader;
       if (t.revised && !t.revAck) line3 = 'Morning Revision Diff · Action Needed';
-      else if (s.breached) line3 = `SLA Breached (${s.txt}) · Escalate`;
+      else if (unclaimedBreach) line3 = `SLA Breached (${s.txt}) · Escalate`;
       else if (t.stage===3) line3 = `Reading Now · Est. ~${t.etaMin||6} min`;
       return `
-        <div class="q-card ${t.id===activeId?'active':''} ${s.breached?'breach':''}" onclick="selectCase('${t.id}')">
+        <div class="q-card ${t.id===activeId?'active':''} ${unclaimedBreach?'breach':''}" onclick="selectCase('${t.id}')">
           <div class="mini-ring">
             <svg viewBox="0 0 38 38">
               <circle class="bg" cx="19" cy="19" r="16"/>
@@ -1135,10 +1143,10 @@
     document.getElementById('tSub3').textContent = t.stage>=3 ? (t.escalated?'Dr. Klein':'Dr. Bauer') : (s.breached?'Breached':'Waiting');
     document.getElementById('tSub4').textContent = t.stage===4 ? (t.revised&&!t.revAck?'Revised 07:10':'Delivered') : (t.etaMin?`Est. ~${t.etaMin}m`:'Standby');
 
-    // 2. Single Contextual Action Banner (ONLY if Breach, Morning Revision, Stage 1, or Rad Claim)
+    // 2. Single Contextual Action Banner (ONLY if unclaimed Breach, Morning Revision, Stage 1, or Rad Claim)
     const ab = document.getElementById('actionBanner');
     ab.className = 'action-banner';
-    if (s.breached) {
+    if (s.breached && t.stage < 3) {
       ab.classList.add('show','ab-red');
       ab.innerHTML = `
         <div class="ab-head">
@@ -1184,17 +1192,32 @@
     document.getElementById('radEditor').style.display = (isRad && t.stage>=3) ? 'block' : 'none';
     document.getElementById('edReport').style.display = (!isRad || t.stage<3) ? 'block' : 'none';
     if (isRad && t.stage>=3) {
+      const locked = (t.stage===4 && !!t.report);
       document.getElementById('radText').value = t.report || '';
+      document.getElementById('radText').disabled = locked;
       document.getElementById('critChk').checked = !!t.crit;
+      document.getElementById('critChk').disabled = locked;
+      const sb = document.getElementById('submitRepBtn');
+      sb.disabled = locked;
+      sb.textContent = locked ? 'Preliminary Report Submitted' : 'Submit Preliminary Report to ED';
+      document.querySelectorAll('#macroChips button').forEach(b => b.disabled = locked);
     }
 
-    const rt = document.getElementById('repTag'), rb = document.getElementById('repBox'), rbtns = document.getElementById('repBtns');
-    if (t.report) {
+    const rtitle = document.getElementById('repTitle'), rt = document.getElementById('repTag'), rb = document.getElementById('repBox'), rbtns = document.getElementById('repBtns');
+    if (t.revised && t.revAck) {
+      rtitle.textContent = 'Final Teleradiology Report (07:10 Addendum)';
+      rt.className = 'tag t-green';
+      rt.innerHTML = `<span class="dot"></span> Final Addendum Acknowledged`;
+      rb.textContent = `${t.revText}\n\nAcknowledged by Dr. Weber, ${t.revAckTime || fmtHM(shiftSec)}`;
+      rbtns.innerHTML = '';
+    } else if (t.report) {
+      rtitle.textContent = 'Preliminary Teleradiology Report';
       rt.className = t.revised&&!t.revAck ? 'tag t-amber' : t.crit ? 'tag t-red' : 'tag t-green';
       rt.innerHTML = `<span class="dot"></span> ${t.revised&&!t.revAck?'Preliminary (Superseded 07:10)':t.crit?'Critical Finding Delivered':'Preliminary Delivered'}`;
       rb.textContent = t.report;
       rbtns.innerHTML = !t.revised ? `<button class="btn btn-outline btn-sm" onclick="simRev()">Simulate 07:10 Morning Revision</button>` : '';
     } else {
+      rtitle.textContent = 'Preliminary Teleradiology Report';
       rt.className = 'tag'; rt.innerHTML = `<span class="dot" style="background:var(--muted);"></span> ${t.stage===3?'Reading Now':'Awaiting Report'}`;
       rb.textContent = t.stage===3 ? `${t.reader} is actively reviewing the scan in certified PACS. The preliminary report will appear here automatically.` : 'No report submitted yet. Switch to Radiologist (Dr. Bauer) to claim and submit a structured report.';
       rbtns.innerHTML = !isRad ? `<button class="btn btn-outline btn-sm" onclick="setRole('rad')">Switch to Radiologist &rarr;</button>` : '';
@@ -1244,6 +1267,7 @@
   function escalate() {
     const t=tickets.find(x=>x.id===activeId); if(!t) return;
     t.escalated=true; t.stage=3; t.hub='Hub Nürnberg (Backup)'; t.reader='Dr. Klein (Hub Nürnberg)'; t.etaMin=8;
+    t.dicom = t.dicom.includes('Hub M') ? t.dicom.replace(/Hub M[üu]nchen/g, 'Backup Hub Nürnberg') : 'Verified at Backup Hub Nürnberg';
     t.logs.push({t:fmtHM(shiftSec),tag:'SYS',msg:'Escalated to Backup Hub Nürnberg (§123). Dr. Klein reading now.'});
     t.chat.push({from:'rad',name:'Dr. Klein (NBG)',t:fmtHM(shiftSec),text:'Backup Hub Nürnberg accepted escalation. Reading now (~8 min).'});
     chime('ready'); renderQueue(); renderDetail(); showToast(`${t.id} rerouted live to Backup Hub Nürnberg!`);
@@ -1256,7 +1280,8 @@
   }
   function ackRev() {
     const t=tickets.find(x=>x.id===activeId); if(!t) return;
-    t.revAck=true; t.logs.push({t:fmtHM(shiftSec),tag:'ED',msg:'Morning revision signed closed-loop by Dr. Lukas Weber.'});
+    t.revAck=true; t.revAckTime=fmtHM(shiftSec);
+    t.logs.push({t:t.revAckTime,tag:'ED',msg:'Morning revision signed closed-loop by Dr. Lukas Weber.'});
     chime('ready'); renderQueue(); renderDetail(); showToast(`Closed-loop revision signed for ${t.id}.`);
   }
   function toggleChk(i) { const t=tickets.find(x=>x.id===activeId); if(!t) return; t.checks[i]=!t.checks[i]; renderDetail(); }
